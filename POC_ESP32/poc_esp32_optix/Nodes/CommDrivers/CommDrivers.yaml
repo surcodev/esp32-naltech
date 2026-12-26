@@ -1,0 +1,380 @@
+Name: CommDrivers
+Type: CommDriversCategoryFolder
+Children:
+- Name: ModbusRTU
+  Type: ModbusDriver
+  Children:
+  - Name: Protocol
+    Type: BaseDataVariableType
+    DataType: ModbusProtocol
+    Value: 1
+  - Name: SerialPort
+    Type: BaseDataVariableType
+    DataType: String
+    Value: "COM3"
+  - Name: Baudrate
+    Type: BaseDataVariableType
+    DataType: UInt32
+    Value: 115200
+  - Name: DataSize
+    Type: BaseDataVariableType
+    DataType: Byte
+    Value: 8
+  - Name: Parity
+    Type: BaseDataVariableType
+    DataType: Parity
+    Value: 0
+  - Name: StopBits
+    Type: BaseDataVariableType
+    DataType: StopBits
+    Value: 0
+  - Name: FlowControl
+    Type: BaseDataVariableType
+    DataType: FlowControl
+    Value: 2
+  - Name: ESP32
+    Type: ModbusStation
+    Children:
+    - Name: OperationCode
+      Type: BaseDataVariableType
+      DataType: CommunicationOperationCode
+      AccessLevel: Read
+    - Name: MaximumJobSizeInBytes
+      Type: BaseDataVariableType
+      DataType: UInt32
+      Value: 128
+    - Name: MaximumGapInBytes
+      Type: BaseDataVariableType
+      DataType: UInt32
+      Value: 4
+    - Name: IPAddress
+      Type: BaseDataVariableType
+      DataType: String
+      Value: ""
+    - Name: Port
+      Type: BaseDataVariableType
+      DataType: UInt16
+      Value: 502
+    - Name: UnitIdentifier
+      Type: BaseDataVariableType
+      DataType: Byte
+      Value: 1
+    - Name: Timeout
+      Type: BaseDataVariableType
+      DataType: Duration
+      Value: "0:00:00:01.0000000"
+    - Name: WriteMultipleCoils
+      Type: BaseDataVariableType
+      DataType: Boolean
+      Value: true
+    - Name: WriteMultipleRegisters
+      Type: BaseDataVariableType
+      DataType: Boolean
+      Value: true
+    - Name: TagOptimization
+      Type: BaseDataVariableType
+      DataType: Boolean
+      Value: true
+    - Name: SwapBytes
+      Type: BaseDataVariableType
+      DataType: Boolean
+      Value: true
+    - Name: SwapWords
+      Type: BaseDataVariableType
+      DataType: Boolean
+      Value: true
+    - Name: SwapDWords
+      Type: BaseDataVariableType
+      DataType: Boolean
+      Value: true
+    - Name: Tags
+      Type: FolderType
+      Children:
+      - Name: LED
+        Type: ModbusTag
+        DataType: Boolean
+        Children:
+        - Name: ArrayUpdateMode
+          Type: BaseDataVariableType
+          DataType: TagArrayUpdateMode
+          Value: 0
+        - Name: MemoryArea
+          Type: BaseDataVariableType
+          DataType: ModbusMemoryArea
+          Value: 1
+        - Name: MaximumLength
+          Type: BaseDataVariableType
+          DataType: Int32
+          Value: 80
+        - Name: NumRegister
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: NumCoil
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: NumDiscreteInput
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: BitOffset
+          Type: BaseDataVariableType
+          DataType: UInt32
+          Value: 0
+      - Name: Marcha
+        Type: ModbusTag
+        DataType: Boolean
+        Children:
+        - Name: ArrayUpdateMode
+          Type: BaseDataVariableType
+          DataType: TagArrayUpdateMode
+          Value: 0
+        - Name: MemoryArea
+          Type: BaseDataVariableType
+          DataType: ModbusMemoryArea
+          Value: 1
+        - Name: MaximumLength
+          Type: BaseDataVariableType
+          DataType: Int32
+          Value: 80
+        - Name: NumRegister
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: NumCoil
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 1
+        - Name: NumDiscreteInput
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: BitOffset
+          Type: BaseDataVariableType
+          DataType: UInt32
+          Value: 0
+      - Name: BotonBoot
+        Type: ModbusTag
+        DataType: Boolean
+        Children:
+        - Name: ArrayUpdateMode
+          Type: BaseDataVariableType
+          DataType: TagArrayUpdateMode
+          Value: 0
+        - Name: MemoryArea
+          Type: BaseDataVariableType
+          DataType: ModbusMemoryArea
+          Value: 3
+        - Name: MaximumLength
+          Type: BaseDataVariableType
+          DataType: Int32
+          Value: 80
+        - Name: NumRegister
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: NumCoil
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: NumDiscreteInput
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: BitOffset
+          Type: BaseDataVariableType
+          DataType: UInt32
+          Value: 0
+      - Name: EnConsigna
+        Type: ModbusTag
+        DataType: Boolean
+        Children:
+        - Name: ArrayUpdateMode
+          Type: BaseDataVariableType
+          DataType: TagArrayUpdateMode
+          Value: 0
+        - Name: MemoryArea
+          Type: BaseDataVariableType
+          DataType: ModbusMemoryArea
+          Value: 3
+        - Name: MaximumLength
+          Type: BaseDataVariableType
+          DataType: Int32
+          Value: 80
+        - Name: NumRegister
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: NumCoil
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: NumDiscreteInput
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 1
+        - Name: BitOffset
+          Type: BaseDataVariableType
+          DataType: UInt32
+          Value: 0
+      - Name: Consigna
+        Type: ModbusTag
+        DataType: UInt16
+        Children:
+        - Name: ArrayUpdateMode
+          Type: BaseDataVariableType
+          DataType: TagArrayUpdateMode
+          Value: 0
+        - Name: MemoryArea
+          Type: BaseDataVariableType
+          DataType: ModbusMemoryArea
+          Value: 0
+        - Name: MaximumLength
+          Type: BaseDataVariableType
+          DataType: Int32
+          Value: 80
+        - Name: NumRegister
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: NumCoil
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: NumDiscreteInput
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: BitOffset
+          Type: BaseDataVariableType
+          DataType: UInt32
+          Value: 0
+      - Name: Segundos
+        Type: ModbusTag
+        DataType: UInt16
+        Children:
+        - Name: ArrayUpdateMode
+          Type: BaseDataVariableType
+          DataType: TagArrayUpdateMode
+          Value: 0
+        - Name: MemoryArea
+          Type: BaseDataVariableType
+          DataType: ModbusMemoryArea
+          Value: 2
+        - Name: MaximumLength
+          Type: BaseDataVariableType
+          DataType: Int32
+          Value: 80
+        - Name: NumRegister
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: NumCoil
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: NumDiscreteInput
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: BitOffset
+          Type: BaseDataVariableType
+          DataType: UInt32
+          Value: 0
+      - Name: Proceso
+        Type: ModbusTag
+        DataType: UInt16
+        Children:
+        - Name: ArrayUpdateMode
+          Type: BaseDataVariableType
+          DataType: TagArrayUpdateMode
+          Value: 0
+        - Name: MemoryArea
+          Type: BaseDataVariableType
+          DataType: ModbusMemoryArea
+          Value: 2
+        - Name: MaximumLength
+          Type: BaseDataVariableType
+          DataType: Int32
+          Value: 80
+        - Name: NumRegister
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 1
+        - Name: NumCoil
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: NumDiscreteInput
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: BitOffset
+          Type: BaseDataVariableType
+          DataType: UInt32
+          Value: 0
+      - Name: Pulsaciones
+        Type: ModbusTag
+        DataType: UInt16
+        Children:
+        - Name: ArrayUpdateMode
+          Type: BaseDataVariableType
+          DataType: TagArrayUpdateMode
+          Value: 0
+        - Name: MemoryArea
+          Type: BaseDataVariableType
+          DataType: ModbusMemoryArea
+          Value: 2
+        - Name: MaximumLength
+          Type: BaseDataVariableType
+          DataType: Int32
+          Value: 80
+        - Name: NumRegister
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 2
+        - Name: NumCoil
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: NumDiscreteInput
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: BitOffset
+          Type: BaseDataVariableType
+          DataType: UInt32
+          Value: 0
+      - Name: CicloMaxUs
+        Type: ModbusTag
+        DataType: UInt16
+        Children:
+        - Name: ArrayUpdateMode
+          Type: BaseDataVariableType
+          DataType: TagArrayUpdateMode
+          Value: 0
+        - Name: MemoryArea
+          Type: BaseDataVariableType
+          DataType: ModbusMemoryArea
+          Value: 2
+        - Name: MaximumLength
+          Type: BaseDataVariableType
+          DataType: Int32
+          Value: 80
+        - Name: NumRegister
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 3
+        - Name: NumCoil
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: NumDiscreteInput
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: BitOffset
+          Type: BaseDataVariableType
+          DataType: UInt32
+          Value: 0

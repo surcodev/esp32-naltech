@@ -1,0 +1,5 @@
+# El respaldo de la placa puede contener claves Wi-Fi
+respaldo_firmware/
+
+# Nombre y clave del Wi-Fi
+secretos.h
