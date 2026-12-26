@@ -3,54 +3,58 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Naltech — Dashboard OEE</title>
-<link rel="stylesheet" href="/static/styles.css">
+<title>Naltech | Eficiencia de la mezcladora</title>
+<link rel="stylesheet" href="/static/styles.css?v=3">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
-<header class="barra">
-  <div class="marca">
-    <div class="logo">NALTECH</div>
-    <div class="sub">Línea de extrusión · Mezcladora EXT-01 · KPIs del turno</div>
+<header>
+  <div class="logo">NALTECH</div>
+  <div class="titulo">
+    <h1>Eficiencia de la mezcladora EXT-01</h1>
+    <p id="periodo">Esperando datos</p>
   </div>
-  <div class="estado-vivo">
-    <span id="pill-db" class="pill pill-off">SQL: —</span>
-    <span id="pill-vivo" class="pill pill-off"><i></i> conectando…</span>
-    <span id="estado-maq" class="badge">—</span>
-  </div>
+  <span id="estado" class="estado">Conectando</span>
 </header>
 
 <main>
-  <!-- KPIs -->
-  <section class="kpis" id="kpis">
-    <article class="kpi kpi-oee" data-k="oee"><h3>OEE</h3><div class="val">—</div><div class="meta"></div></article>
-    <article class="kpi" data-k="disponibilidad"><h3>Disponibilidad</h3><div class="val">—</div><div class="meta"></div></article>
-    <article class="kpi" data-k="rendimiento"><h3>Rendimiento</h3><div class="val">—</div><div class="meta"></div></article>
-    <article class="kpi" data-k="calidad"><h3>Calidad</h3><div class="val">—</div><div class="meta"></div></article>
-    <article class="kpi" data-k="cumplimiento"><h3>Cumplimiento</h3><div class="val">—</div><div class="meta"></div></article>
+  <section class="kpis" id="kpis"></section>
+
+  <section class="fila dos">
+    <article class="panel">
+      <h2>Ritmo de producción</h2>
+      <p>kg por minuto, últimos 30 minutos</p>
+      <div class="lienzo"><canvas id="g-ritmo" role="img" aria-label="Kilos por minuto frente al plan"></canvas></div>
+    </article>
+    <article class="panel">
+      <h2>OEE por minuto</h2>
+      <p>Últimos 30 minutos</p>
+      <div class="lienzo"><canvas id="g-oee" role="img" aria-label="OEE por minuto frente a la meta"></canvas></div>
+    </article>
   </section>
 
-  <section class="centro">
-    <!-- Sensores (lectura) -->
-    <div class="panel">
-      <div class="panel-tit">Telemetría en vivo</div>
+  <section class="fila tres">
+    <article class="panel">
+      <h2>Sensores</h2>
+      <p>Valor actual y último minuto</p>
       <div class="sensores" id="sensores"></div>
-    </div>
-
-    <!-- Paradas desde SQL -->
-    <div class="panel control">
-      <div class="panel-tit">Paradas recientes</div>
-      <ul id="paradas" class="paradas"><li class="vacio">Sin paradas</li></ul>
-    </div>
+    </article>
+    <article class="panel">
+      <h2>Dónde se pierde producción</h2>
+      <p>kg perdidos en el turno, por componente del OEE</p>
+      <div class="lienzo bajo"><canvas id="g-perdidas" role="img" aria-label="Kilos perdidos por componente"></canvas></div>
+    </article>
+    <article class="panel">
+      <h2>Últimas fallas</h2>
+      <p>Registradas por Optix</p>
+      <table>
+        <thead><tr><th>Inicio</th><th>Motivo</th><th class="num">Duración</th></tr></thead>
+        <tbody id="fallas"></tbody>
+      </table>
+    </article>
   </section>
-
-  <!-- Tendencia -->
-  <section class="panel grafico">
-    <div class="panel-tit">Tendencia de componentes del OEE</div>
-    <canvas id="chart" height="90"></canvas>
-  </section>
+  <footer>Datos simulados. No representan la producción real de la planta.</footer>
 </main>
-
-<script src="/static/app.js"></script>
+<script src="/static/app.js?v=3"></script>
 </body>
 </html>

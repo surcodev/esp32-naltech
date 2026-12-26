@@ -1,7 +1,6 @@
 Name: Maquina
 Type: FolderType
 Children:
-# ---- Estado ----
 - Name: Estado
   Type: BaseDataVariableType
   DataType: Int32
@@ -19,7 +18,6 @@ Children:
   Type: BaseDataVariableType
   DataType: Color
   Value: "#8795a3"
-# ---- Telemetria (numerica) ----
 - Name: Rpm
   Type: BaseDataVariableType
   DataType: Float
@@ -42,7 +40,6 @@ Children:
   Type: BaseDataVariableType
   DataType: Float
   Value: 100.0
-# ---- Telemetria (texto para el HMI) ----
 - Name: RpmTxt
   Type: BaseDataVariableType
   DataType: String
@@ -64,7 +61,6 @@ Children:
 - Name: HoraTxt
   Type: BaseDataVariableType
   DataType: String
-# ---- Fallas (comandos desde el HMI) ----
 - Name: FallaSobretemp
   Type: BaseDataVariableType
   DataType: Boolean
@@ -80,7 +76,6 @@ Children:
 - Name: FallaBajaAlim
   Type: BaseDataVariableType
   DataType: Boolean
-# ---- Resaltado de componente afectado (color) ----
 - Name: ColorBarril
   Type: BaseDataVariableType
   DataType: Color
@@ -88,7 +83,7 @@ Children:
 - Name: ColorMotor
   Type: BaseDataVariableType
   DataType: Color
-  Value: "#063B59"
+  Value: "#063b59"
 - Name: ColorRodamiento
   Type: BaseDataVariableType
   DataType: Color
@@ -97,7 +92,6 @@ Children:
   Type: BaseDataVariableType
   DataType: Color
   Value: "#8795a3"
-# ---- Acumuladores de produccion (se escriben a SQL Server) ----
 - Name: TnProducidas
   Type: BaseDataVariableType
   DataType: Double
@@ -116,7 +110,6 @@ Children:
 - Name: MinParada
   Type: BaseDataVariableType
   DataType: Double
-# ---- Conexion SQL Server (editable en Studio) ----
 - Name: CadenaODBC
   Type: BaseDataVariableType
   DataType: String
@@ -127,3 +120,30 @@ Children:
 - Name: SqlMensaje
   Type: BaseDataVariableType
   DataType: String
+- Name: Cuadro
+  Type: BaseDataVariableType
+  DataType: Int32
+- Name: NivelTolvaTxt
+  Type: BaseDataVariableType
+  DataType: String
+- Name: MensajeFalla
+  Type: BaseDataVariableType
+  DataType: String
+- Name: RpmFuera
+  Type: BaseDataVariableType
+  DataType: Boolean
+- Name: TempFuera
+  Type: BaseDataVariableType
+  DataType: Boolean
+- Name: AmpFuera
+  Type: BaseDataVariableType
+  DataType: Boolean
+- Name: VibFuera
+  Type: BaseDataVariableType
+  DataType: Boolean
+- Name: PresFuera
+  Type: BaseDataVariableType
+  DataType: Boolean
+- Name: FlujoFuera
+  Type: BaseDataVariableType
+  DataType: Boolean

@@ -178,17 +178,54 @@ def leer_ultima_produccion() -> dict | None:
         return None
 
 
-def leer_paradas(limite: int = 10) -> list[dict]:
-    """Ultimas paradas registradas (abiertas y cerradas)."""
+def _filas(nombre: str, sql: str, *args) -> list[dict]:
     if not DB_OK:
         return []
     try:
-        cur = _conn.execute(
-            "SELECT TOP (?) ts_inicio,ts_fin,motivo,componente,minutos "
-            "FROM dbo.Paradas ORDER BY id DESC",
-            limite,
-        )
+        cur = _conn.execute(sql, *args)
         return [_fila_dict(cur, f) for f in cur.fetchall()]
     except Exception as e:  # noqa: BLE001
-        print(f"[db] error leer paradas: {e}")
+        print(f"[db] error leer {nombre}: {e}")
         return []
+
+
+def leer_por_minuto() -> list[dict]:
+    """Produccion de los ultimos 30 min, por minuto (diferencias entre acumuladores).
+
+    Se filtra por id (clave primaria, una fila por segundo) para no recorrer la tabla.
+    dmin <= 0 es un reinicio de acumuladores: esa diferencia no vale.
+    """
+    return _filas("por minuto", """
+        WITH d AS (
+            SELECT ts,
+                   tn_producidas    - LAG(tn_producidas)    OVER (ORDER BY id) AS prod,
+                   tn_teoricas      - LAG(tn_teoricas)      OVER (ORDER BY id) AS teor,
+                   tn_plan          - LAG(tn_plan)          OVER (ORDER BY id) AS pl,
+                   tn_conformes     - LAG(tn_conformes)     OVER (ORDER BY id) AS conf,
+                   min_planificados - LAG(min_planificados) OVER (ORDER BY id) AS dmin,
+                   min_parada       - LAG(min_parada)       OVER (ORDER BY id) AS par
+            FROM dbo.Produccion
+            WHERE id > (SELECT MAX(id) FROM dbo.Produccion) - 1801
+        )
+        SELECT DATEADD(minute, DATEDIFF(minute, 0, ts), 0) AS minuto,
+               SUM(prod) AS tn_producidas, SUM(teor) AS tn_teoricas, SUM(pl) AS tn_plan,
+               SUM(conf) AS tn_conformes, SUM(dmin) AS min_planificados, SUM(par) AS min_parada
+        FROM d
+        WHERE dmin > 0 AND ts > DATEADD(minute, -30, (SELECT MAX(ts) FROM d))
+        GROUP BY DATEADD(minute, DATEDIFF(minute, 0, ts), 0)
+        ORDER BY minuto""")
+
+
+def leer_sensores(n: int = 60) -> list[dict]:
+    """Ultimas n lecturas, de la mas antigua a la mas reciente (minigraficos)."""
+    return _filas("sensores", """
+        SELECT rpm,temp_c,amperaje,vibracion,presion,flujo_tnh FROM (
+            SELECT TOP (?) * FROM dbo.Telemetria ORDER BY id DESC) t
+        ORDER BY id""", n)
+
+
+def leer_paradas(limite: int = 5) -> list[dict]:
+    """Ultimas fallas registradas (abiertas y cerradas)."""
+    return _filas("paradas", """
+        SELECT TOP (?) ts_inicio,ts_fin,motivo,componente,minutos
+        FROM dbo.Paradas ORDER BY id DESC""", limite)

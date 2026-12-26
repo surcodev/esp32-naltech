@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import datetime as dt
 import json
 from pathlib import Path
 
@@ -54,10 +55,22 @@ def _div(a: float, b: float) -> float:
     return a / b if b else 0.0
 
 
+# Optix guarda los motivos sin tildes; aqui solo se corrige como se muestran.
+TILDES = {
+    "Vibracion excesiva": "Vibración excesiva",
+    "Baja alimentacion (tolva vacia)": "Baja alimentación (tolva vacía)",
+}
+SENSORES = ("rpm", "temp_c", "amperaje", "vibracion", "presion", "flujo_tnh")
+
+
 def _kpis(prod: dict) -> dict:
-    """5 KPIs a partir de los acumuladores de Produccion (mismas formulas que el simulador)."""
+    """KPIs a partir de acumuladores (del turno o de un minuto).
+
+    tn_teoricas crece tambien con la maquina parada. El rendimiento se mide solo contra
+    el tiempo operado; si no, cada parada se descontaria dos veces en el OEE.
+    """
     disp = _div(prod["min_planificados"] - prod["min_parada"], prod["min_planificados"])
-    rend = _div(prod["tn_producidas"], prod["tn_teoricas"])
+    rend = _div(prod["tn_producidas"], prod["tn_teoricas"] * disp)
     cal = _div(prod["tn_conformes"], prod["tn_producidas"])
     return {
         "disponibilidad": disp,
@@ -68,42 +81,63 @@ def _kpis(prod: dict) -> dict:
     }
 
 
+def _perdidas_kg(p: dict, k: dict) -> dict:
+    """Kilos que se dejaron de producir (o salieron no conformes) por componente del OEE."""
+    operado = p["tn_teoricas"] * k["disponibilidad"]
+    return {
+        "disponibilidad": (p["tn_teoricas"] - operado) * 1000,
+        "rendimiento": max(0.0, operado - p["tn_producidas"]) * 1000,
+        "calidad": (p["tn_producidas"] - p["tn_conformes"]) * 1000,
+    }
+
+
+def _minuto(f: dict) -> dict:
+    """Un punto de los graficos. kg/min sobre tiempo planificado: vale con minutos a medias."""
+    return {
+        "hora": f["minuto"].strftime("%H:%M"),
+        "kg_min": _div(f["tn_producidas"], f["min_planificados"]) * 1000,
+        "plan_kg_min": _div(f["tn_plan"], f["min_planificados"]) * 1000,
+        **_kpis(f),
+    }
+
+
+def _falla(q: dict, inicio_turno: dt.datetime | None) -> dict:
+    if q["ts_fin"]:
+        estado = "cerrada"
+    elif inicio_turno and q["ts_inicio"] < inicio_turno:
+        estado = "sin cierre"   # Optix se detuvo con la falla activa
+    else:
+        estado = "activa"
+    return {
+        "inicio": q["ts_inicio"].strftime("%d/%m %H:%M:%S"),
+        "motivo": TILDES.get(q["motivo"], q["motivo"]),
+        "componente": q["componente"],
+        "segundos": round(q["minutos"] * 60) if q["minutos"] is not None else None,
+        "estado": estado,
+    }
+
+
 def _snapshot() -> dict:
     """Lee SQL (bloqueante) y arma el snapshot para el dashboard."""
     tel = db.leer_ultima_telemetria()
     prod = db.leer_ultima_produccion()
-    paradas = db.leer_paradas(10)
-
-    snap: dict = {
-        "db_ok": db.DB_OK,
-        "metas": config.METAS,
-        "telemetria": None,
-        "kpis": None,
-        "produccion": None,
-        "paradas": [],
-    }
+    snap: dict = {"db_ok": db.DB_OK, "metas": config.METAS, "telemetria": None, "kpis": None}
+    inicio = None
     if tel:
-        snap["ts"] = tel["ts"].isoformat(timespec="seconds") if tel.get("ts") else None
-        snap["telemetria"] = {
-            "rpm": tel["rpm"], "temp_c": tel["temp_c"], "amperaje": tel["amperaje"],
-            "vibracion": tel["vibracion"], "presion": tel["presion"],
-            "flujo_tnh": tel["flujo_tnh"], "estado": tel["estado"],
-        }
+        snap["ts"] = tel["ts"].isoformat(timespec="seconds")
+        snap["seg_sin_datos"] = max(0, round((dt.datetime.now() - tel["ts"]).total_seconds()))
+        snap["telemetria"] = {k: tel[k] for k in (*SENSORES, "estado")}
+        ultimas = db.leer_sensores()
+        snap["historia"] = {k: [f[k] for f in ultimas] for k in SENSORES}
     if prod:
-        p = {k: (prod[k] or 0.0) for k in (
-            "tn_producidas", "tn_teoricas", "tn_plan", "tn_conformes",
-            "min_planificados", "min_parada")}
+        p = {k: v or 0.0 for k, v in prod.items() if k != "ts"}
+        inicio = prod["ts"] - dt.timedelta(minutes=p["min_planificados"], seconds=2)
+        snap["inicio"] = inicio.strftime("%H:%M")
         snap["produccion"] = p
         snap["kpis"] = _kpis(p)
-    snap["paradas"] = [
-        {
-            "inicio": q["ts_inicio"].isoformat(timespec="seconds") if q.get("ts_inicio") else None,
-            "fin": q["ts_fin"].isoformat(timespec="seconds") if q.get("ts_fin") else None,
-            "motivo": q["motivo"], "componente": q["componente"],
-            "minutos": round(q["minutos"], 2) if q.get("minutos") is not None else None,
-        }
-        for q in paradas
-    ]
+        snap["perdidas"] = _perdidas_kg(p, snap["kpis"])
+    snap["minutos"] = [_minuto(f) for f in db.leer_por_minuto()]
+    snap["fallas"] = [_falla(q, inicio) for q in db.leer_paradas()]
     return snap
 
 

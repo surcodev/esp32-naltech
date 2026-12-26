@@ -61,15 +61,15 @@ Project:
    Module: FTOptix.NetLogic
    Version: 4.0
  Statistics:
-  TotalNodeCount: 126
-  Objects: 74
+  TotalNodeCount: 594
+  Objects: 125
   ObjectTypes: 1
-  Variables: 51
+  Variables: 466
   VariableTypes: 0
   DataTypes: 0
-  Methods: 0
+  Methods: 2
   References: 4
   ReferenceTypes: 0
-  Files: 23
+  Files: 24
  Nodes:
  - File: Nodes/naltech_demo.yaml

@@ -3,3 +3,24 @@ backend/.env
 __pycache__/
 *.pyc
 .vs/
+
+/*
+!*.gitignore
+!*.gitattributes
+!*.optix
+!*.optix.design
+!*.optixt
+!Nodes/
+!ProjectFiles/
+!DesignTimeNodes/
+ProjectFiles/NetSolution/*.vs
+ProjectFiles/NetSolution/bin
+ProjectFiles/NetSolution/obj
+ProjectFiles/NetSolution/Private
+ProjectFiles/NetSolution/*.references
+ProjectFiles/UserDefinedModule.xml
+
+# Prueba de concepto ESP32 (su propio .gitignore excluye las claves Wi-Fi)
+!/POC_ESP32/
+POC_ESP32/*/ProjectFiles/NetSolution/
+POC_ESP32/*/ProjectFiles/UserDefinedModule.xml
