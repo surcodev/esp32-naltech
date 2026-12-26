@@ -1,0 +1,129 @@
+Name: Maquina
+Type: FolderType
+Children:
+# ---- Estado ----
+- Name: Estado
+  Type: BaseDataVariableType
+  DataType: Int32
+- Name: EstadoTxt
+  Type: BaseDataVariableType
+  DataType: String
+  Value: "En reposo"
+- Name: Girando
+  Type: BaseDataVariableType
+  DataType: Boolean
+- Name: Angulo
+  Type: BaseDataVariableType
+  DataType: Float
+- Name: ColorEstado
+  Type: BaseDataVariableType
+  DataType: Color
+  Value: "#8795a3"
+# ---- Telemetria (numerica) ----
+- Name: Rpm
+  Type: BaseDataVariableType
+  DataType: Float
+- Name: TempC
+  Type: BaseDataVariableType
+  DataType: Float
+- Name: Amperaje
+  Type: BaseDataVariableType
+  DataType: Float
+- Name: Vibracion
+  Type: BaseDataVariableType
+  DataType: Float
+- Name: Presion
+  Type: BaseDataVariableType
+  DataType: Float
+- Name: FlujoTnh
+  Type: BaseDataVariableType
+  DataType: Float
+- Name: NivelTolva
+  Type: BaseDataVariableType
+  DataType: Float
+  Value: 100.0
+# ---- Telemetria (texto para el HMI) ----
+- Name: RpmTxt
+  Type: BaseDataVariableType
+  DataType: String
+- Name: TempTxt
+  Type: BaseDataVariableType
+  DataType: String
+- Name: AmperajeTxt
+  Type: BaseDataVariableType
+  DataType: String
+- Name: VibracionTxt
+  Type: BaseDataVariableType
+  DataType: String
+- Name: PresionTxt
+  Type: BaseDataVariableType
+  DataType: String
+- Name: FlujoTxt
+  Type: BaseDataVariableType
+  DataType: String
+- Name: HoraTxt
+  Type: BaseDataVariableType
+  DataType: String
+# ---- Fallas (comandos desde el HMI) ----
+- Name: FallaSobretemp
+  Type: BaseDataVariableType
+  DataType: Boolean
+- Name: FallaSobrecarga
+  Type: BaseDataVariableType
+  DataType: Boolean
+- Name: FallaVibracion
+  Type: BaseDataVariableType
+  DataType: Boolean
+- Name: FallaEmergencia
+  Type: BaseDataVariableType
+  DataType: Boolean
+- Name: FallaBajaAlim
+  Type: BaseDataVariableType
+  DataType: Boolean
+# ---- Resaltado de componente afectado (color) ----
+- Name: ColorBarril
+  Type: BaseDataVariableType
+  DataType: Color
+  Value: "#b9c4cd"
+- Name: ColorMotor
+  Type: BaseDataVariableType
+  DataType: Color
+  Value: "#063B59"
+- Name: ColorRodamiento
+  Type: BaseDataVariableType
+  DataType: Color
+  Value: "#8795a3"
+- Name: ColorTolva
+  Type: BaseDataVariableType
+  DataType: Color
+  Value: "#8795a3"
+# ---- Acumuladores de produccion (se escriben a SQL Server) ----
+- Name: TnProducidas
+  Type: BaseDataVariableType
+  DataType: Double
+- Name: TnTeoricas
+  Type: BaseDataVariableType
+  DataType: Double
+- Name: TnPlan
+  Type: BaseDataVariableType
+  DataType: Double
+- Name: TnConformes
+  Type: BaseDataVariableType
+  DataType: Double
+- Name: MinPlanificados
+  Type: BaseDataVariableType
+  DataType: Double
+- Name: MinParada
+  Type: BaseDataVariableType
+  DataType: Double
+# ---- Conexion SQL Server (editable en Studio) ----
+- Name: CadenaODBC
+  Type: BaseDataVariableType
+  DataType: String
+  Value: "Driver={ODBC Driver 17 for SQL Server};Server=localhost\\SQLEXPRESS;Database=NaltechDemo;Trusted_Connection=yes;TrustServerCertificate=yes;"
+- Name: SqlOk
+  Type: BaseDataVariableType
+  DataType: Boolean
+- Name: SqlMensaje
+  Type: BaseDataVariableType
+  DataType: String

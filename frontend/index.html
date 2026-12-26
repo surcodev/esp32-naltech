@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Naltech — Dashboard OEE</title>
+<link rel="stylesheet" href="/static/styles.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<header class="barra">
+  <div class="marca">
+    <div class="logo">NALTECH</div>
+    <div class="sub">Línea de extrusión · Mezcladora EXT-01 · KPIs del turno</div>
+  </div>
+  <div class="estado-vivo">
+    <span id="pill-db" class="pill pill-off">SQL: —</span>
+    <span id="pill-vivo" class="pill pill-off"><i></i> conectando…</span>
+    <span id="estado-maq" class="badge">—</span>
+  </div>
+</header>
+
+<main>
+  <!-- KPIs -->
+  <section class="kpis" id="kpis">
+    <article class="kpi kpi-oee" data-k="oee"><h3>OEE</h3><div class="val">—</div><div class="meta"></div></article>
+    <article class="kpi" data-k="disponibilidad"><h3>Disponibilidad</h3><div class="val">—</div><div class="meta"></div></article>
+    <article class="kpi" data-k="rendimiento"><h3>Rendimiento</h3><div class="val">—</div><div class="meta"></div></article>
+    <article class="kpi" data-k="calidad"><h3>Calidad</h3><div class="val">—</div><div class="meta"></div></article>
+    <article class="kpi" data-k="cumplimiento"><h3>Cumplimiento</h3><div class="val">—</div><div class="meta"></div></article>
+  </section>
+
+  <section class="centro">
+    <!-- Sensores (lectura) -->
+    <div class="panel">
+      <div class="panel-tit">Telemetría en vivo</div>
+      <div class="sensores" id="sensores"></div>
+    </div>
+
+    <!-- Paradas desde SQL -->
+    <div class="panel control">
+      <div class="panel-tit">Paradas recientes</div>
+      <ul id="paradas" class="paradas"><li class="vacio">Sin paradas</li></ul>
+    </div>
+  </section>
+
+  <!-- Tendencia -->
+  <section class="panel grafico">
+    <div class="panel-tit">Tendencia de componentes del OEE</div>
+    <canvas id="chart" height="90"></canvas>
+  </section>
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
