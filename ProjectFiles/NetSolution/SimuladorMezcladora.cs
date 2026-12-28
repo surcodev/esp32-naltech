@@ -11,7 +11,7 @@ using UAManagedCore;
 #endregion
 
 /// <summary>
-/// Simula la extrusora/mezcladora Naltech sin PLC y escribe a SQL Server por ODBC.
+/// Simula la extrusora Naltech sin PLC y escribe a SQL Server por ODBC.
 ///
 /// Cada tick (1 s):
 ///  - evoluciona la telemetria segun las fallas activas (variables Falla* del modelo),
@@ -21,13 +21,13 @@ using UAManagedCore;
 ///
 /// La escritura a SQL Server corre en un hilo aparte (SqlLoop) para no bloquear la
 /// simulacion si la base de datos no responde. Si no hay SQL, la demo sigue corriendo
-/// (SqlOk = false) igual que la version Python (backend/db.py).
+/// (SqlOk = false).
 ///
-/// Portado de backend/simulator.py (fisica, efectos de falla, acumuladores, KPIs).
+/// El dashboard web (dashboard/lib/kpi.ts) repite formulas y metas: si cambian aqui, cambiar alla.
 /// </summary>
 public class SimuladorMezcladora : BaseNetLogic
 {
-    // ---- Configuracion (equivale a backend/config.py) ----
+    // ---- Configuracion ----
     private const double TickSeg = 1.0;
     private const double CapacidadTnh = 5.0;   // capacidad nominal t/h
     private const double FactorPlan = 0.90;    // plan = 90% de la capacidad
@@ -38,9 +38,9 @@ public class SimuladorMezcladora : BaseNetLogic
     private static double NomFlujo => CapacidadTnh;
 
     // Colores por defecto de los componentes (coinciden con Maquina.yaml)
-    private const string ColBarril = "#b9c4cd", ColMotor = "#063B59";
-    private const string ColRodam = "#8795a3", ColTolva = "#8795a3";
-    private const string Rojo = "#C0392B", Verde = "#1C7C54", Naranja = "#E67E22", Gris = "#8795a3";
+    private const string ColBarril = "#8a96a3", ColMotor = "#4c5a70";
+    private const string ColRodam = "#66717f", ColTolva = "#66717f";
+    private const string Rojo = "#bf616a", Verde = "#a3be8c", Naranja = "#ebcb8b", Gris = "#66717f";
 
     // Catalogo de fallas: variable del modelo -> motivo, componente, si detiene produccion
     private sealed class DefFalla
@@ -350,6 +350,9 @@ public class SimuladorMezcladora : BaseNetLogic
         Kpi("Disponibilidad", a.Disp, MetaDisp);
         Kpi("Rendimiento", a.Rend, MetaRend);
         Kpi("Calidad", a.Cal, MetaCal);
+        PublicarCalculos(a);
+        EscribirDash("OeeAguja", (float)(Math.Max(0, Math.Min(1, a.Oee)) * 100));
+        EscribirDash("OeeZona", ZonaOee(a.Oee));
 
         EscribirDash("OeeAhora", "Minuto actual: " + Pct(minutos[minutos.Count - 1].Oee));
         // El minuto mas reciente queda siempre a la derecha
@@ -393,6 +396,24 @@ public class SimuladorMezcladora : BaseNetLogic
         EscribirDash(nombre + "Meta", "Meta " + (meta * 100).ToString("0") + " %   " + Signo(dif) + Math.Abs(dif).ToString("0.0") + " pts");
         EscribirDash(nombre + "Bien", valor >= meta);
     }
+
+    // Formula de cada KPI con los valores del momento, para la pantalla Guia.
+    // Si cambia una formula en Acum hay que cambiarla tambien aqui y en los textos de la Guia.
+    private void PublicarCalculos(Acum a)
+    {
+        EscribirDash("OeeCalc", Pct(a.Disp) + " × " + Pct(a.Rend) + " × " + Pct(a.Cal) + " = " + Pct(a.Oee));
+        EscribirDash("DisponibilidadCalc", "(" + Min(a.Min) + " − " + Min(a.Parada) + ") ÷ " + Min(a.Min) + " = " + Pct(a.Disp));
+        EscribirDash("RendimientoCalc", Kg(a.Prod) + " ÷ (" + Kg(a.Teor) + " × " + Pct(a.Disp) + ") = " + Pct(a.Rend));
+        EscribirDash("CalidadCalc", Kg(a.Conf) + " ÷ " + Kg(a.Prod) + " = " + Pct(a.Cal));
+        EscribirDash("CumplimientoCalc", Kg(a.Prod) + " ÷ " + Kg(a.Plan) + " = " + Pct(a.Cumpl));
+    }
+
+    // Mismos limites que las zonas dibujadas en ProjectFiles/HMI/oee_arco.svg
+    private static string ZonaOee(double v) =>
+        v < 0.25 ? "Crítico" : v < 0.55 ? "Por mejorar" : v < 0.70 ? "Típico" : v < 0.85 ? "Alto" : "Clase mundial";
+
+    private static string Kg(double t) => (t * 1000).ToString("0.0") + " kg";
+    private static string Min(double m) => m.ToString("0.00") + " min";
 
     private void Perdida(string nombre, double kg, double mayor)
     {
@@ -498,6 +519,7 @@ public class SimuladorMezcladora : BaseNetLogic
         Escribir("Estado", estado);
         Escribir("EstadoTxt", estadoTxt);
         EscribirColor("ColorEstado", color);
+        EscribirColor("ColorEstadoTexto", detenida ? "#ffffff" : "#2e3440");
 
         // Resaltado de componentes
         EscribirColor("ColorBarril", fSobretemp ? Rojo : ColBarril);

@@ -17,7 +17,11 @@ Children:
 - Name: ColorEstado
   Type: BaseDataVariableType
   DataType: Color
-  Value: "#8795a3"
+  Value: "#66717f"
+- Name: ColorEstadoTexto
+  Type: BaseDataVariableType
+  DataType: Color
+  Value: "#2e3440"
 - Name: Rpm
   Type: BaseDataVariableType
   DataType: Float
@@ -79,19 +83,19 @@ Children:
 - Name: ColorBarril
   Type: BaseDataVariableType
   DataType: Color
-  Value: "#b9c4cd"
+  Value: "#8a96a3"
 - Name: ColorMotor
   Type: BaseDataVariableType
   DataType: Color
-  Value: "#063b59"
+  Value: "#4c5a70"
 - Name: ColorRodamiento
   Type: BaseDataVariableType
   DataType: Color
-  Value: "#8795a3"
+  Value: "#66717f"
 - Name: ColorTolva
   Type: BaseDataVariableType
   DataType: Color
-  Value: "#8795a3"
+  Value: "#66717f"
 - Name: TnProducidas
   Type: BaseDataVariableType
   DataType: Double

@@ -1,7 +1,3 @@
-backend/.venv/
-backend/.env
-__pycache__/
-*.pyc
 .vs/
 
 /*
@@ -22,5 +18,8 @@ ProjectFiles/UserDefinedModule.xml
 
 # Prueba de concepto ESP32 (su propio .gitignore excluye las claves Wi-Fi)
 !/POC_ESP32/
+
+# Dashboard web en Next.js (su propio .gitignore excluye node_modules, .next y .env.local)
+!/dashboard/
 POC_ESP32/*/ProjectFiles/NetSolution/
 POC_ESP32/*/ProjectFiles/UserDefinedModule.xml

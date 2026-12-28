@@ -19,6 +19,9 @@ Children:
 - Name: CumplimientoBien
   Type: BaseDataVariableType
   DataType: Boolean
+- Name: CumplimientoCalc
+  Type: BaseDataVariableType
+  DataType: String
 - Name: OeeTxt
   Type: BaseDataVariableType
   DataType: String
@@ -28,6 +31,9 @@ Children:
 - Name: OeeBien
   Type: BaseDataVariableType
   DataType: Boolean
+- Name: OeeCalc
+  Type: BaseDataVariableType
+  DataType: String
 - Name: DisponibilidadTxt
   Type: BaseDataVariableType
   DataType: String
@@ -37,6 +43,9 @@ Children:
 - Name: DisponibilidadBien
   Type: BaseDataVariableType
   DataType: Boolean
+- Name: DisponibilidadCalc
+  Type: BaseDataVariableType
+  DataType: String
 - Name: RendimientoTxt
   Type: BaseDataVariableType
   DataType: String
@@ -46,6 +55,9 @@ Children:
 - Name: RendimientoBien
   Type: BaseDataVariableType
   DataType: Boolean
+- Name: RendimientoCalc
+  Type: BaseDataVariableType
+  DataType: String
 - Name: CalidadTxt
   Type: BaseDataVariableType
   DataType: String
@@ -55,6 +67,15 @@ Children:
 - Name: CalidadBien
   Type: BaseDataVariableType
   DataType: Boolean
+- Name: CalidadCalc
+  Type: BaseDataVariableType
+  DataType: String
+- Name: OeeAguja
+  Type: BaseDataVariableType
+  DataType: Float
+- Name: OeeZona
+  Type: BaseDataVariableType
+  DataType: String
 - Name: OeeAhora
   Type: BaseDataVariableType
   DataType: String

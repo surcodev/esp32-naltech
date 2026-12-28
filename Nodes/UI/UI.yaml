@@ -16,30 +16,30 @@ Children:
       - Name: Color
         Type: BaseDataVariableType
         DataType: Color
-        Value: "#0fafff"
+        Value: "#5e81ac"
       - Name: BorderColor
         Type: BaseDataVariableType
         DataType: Color
-        Value: "#075982"
+        Value: "#a5b0c2"
       - Name: TextColor
         Type: BaseDataVariableType
         DataType: Color
-        Value: "#ffffff"
+        Value: "#eceff4"
     - Name: BorderedRectangular
       Type: ButtonStyle
       Children:
       - Name: Color
         Type: BaseDataVariableType
         DataType: Color
-        Value: "#0fafff"
+        Value: "#5e81ac"
       - Name: TextColor
         Type: BaseDataVariableType
         DataType: Color
-        Value: "#ffffff"
+        Value: "#eceff4"
       - Name: BorderColor
         Type: BaseDataVariableType
         DataType: Color
-        Value: "#e4e4e4"
+        Value: "#a5b0c2"
       - Name: BorderWidth
         Type: BaseDataVariableType
         DataType: Size
@@ -50,15 +50,15 @@ Children:
       - Name: Color
         Type: BaseDataVariableType
         DataType: Color
-        Value: "#0fafff"
+        Value: "#5e81ac"
       - Name: TextColor
         Type: BaseDataVariableType
         DataType: Color
-        Value: "#ffffff"
+        Value: "#eceff4"
       - Name: BorderColor
         Type: BaseDataVariableType
         DataType: Color
-        Value: "#e4e4e4"
+        Value: "#a5b0c2"
       - Name: BorderWidth
         Type: BaseDataVariableType
         DataType: Size
@@ -73,15 +73,15 @@ Children:
       - Name: Color
         Type: BaseDataVariableType
         DataType: Color
-        Value: "#eb001b"
+        Value: "#bf616a"
       - Name: TextColor
         Type: BaseDataVariableType
         DataType: Color
-        Value: "#ffffff"
+        Value: "#eceff4"
       - Name: BorderColor
         Type: BaseDataVariableType
         DataType: Color
-        Value: "#f8e71c"
+        Value: "#ebcb8b"
       - Name: BorderWidth
         Type: BaseDataVariableType
         DataType: Size
@@ -353,7 +353,7 @@ Children:
       Type: BaseDataVariableType
       DataType: Color
       ModellingRule: Optional
-      Value: "#063b59"
+      Value: "#2e3440"
     - Name: TextHorizontalAlignment
       Type: BaseVariableType
       DataType: TextHorizontalAlignment
@@ -391,7 +391,7 @@ Children:
       Type: BaseDataVariableType
       DataType: Color
       ModellingRule: Optional
-      Value: "#9fcfe8"
+      Value: "#a5b0c2"
     - Name: BorderColor
       Type: BaseDataVariableType
       DataType: Color
@@ -429,7 +429,7 @@ Children:
       Type: BaseDataVariableType
       DataType: LocalizedText
       ModellingRule: Optional
-      Value: {"LocaleId":"en-US","Text":"Mezcladora / Extrusora"}
+      Value: {"LocaleId":"en-US","Text":"Extrusora de alimento para camarón"}
     - Name: FontSize
       Type: BaseDataVariableType
       DataType: Size
@@ -439,7 +439,7 @@ Children:
       Type: BaseDataVariableType
       DataType: Color
       ModellingRule: Optional
-      Value: "#5a6b78"
+      Value: "#434c5e"
     - Name: TextHorizontalAlignment
       Type: BaseVariableType
       DataType: TextHorizontalAlignment
@@ -494,13 +494,13 @@ Children:
           DataType: Color
           ReferenceType: HasParameter
           ModellingRule: Optional
-          Value: "#2ecc71"
+          Value: "#a3be8c"
         - Name: FalseValue
           Type: BaseDataVariableType
           DataType: Color
           ReferenceType: HasParameter
           ModellingRule: Optional
-          Value: "#e74c3c"
+          Value: "#e59aa1"
     - Name: BorderColor
       Type: BaseDataVariableType
       DataType: Color
@@ -553,7 +553,7 @@ Children:
       Type: BaseDataVariableType
       DataType: Color
       ModellingRule: Optional
-      Value: "#ffffff"
+      Value: "#eceff4"
     - Name: TextHorizontalAlignment
       Type: BaseVariableType
       DataType: TextHorizontalAlignment
@@ -658,7 +658,7 @@ Children:
         Type: BaseDataVariableType
         DataType: Color
         ModellingRule: Optional
-        Value: "#ffffff"
+        Value: "#c8d0de"
       - Name: BorderColor
         Type: BaseDataVariableType
         DataType: Color
@@ -696,7 +696,7 @@ Children:
         Type: BaseDataVariableType
         DataType: Color
         ModellingRule: Optional
-        Value: "#9fcfe8"
+        Value: "#a5b0c2"
       - Name: BorderColor
         Type: BaseDataVariableType
         DataType: Color
@@ -757,7 +757,7 @@ Children:
           Type: BaseDataVariableType
           DataType: Color
           ModellingRule: Optional
-          Value: "#063b59"
+          Value: "#4c566a"
         - Name: BorderColor
           Type: BaseDataVariableType
           DataType: Color
@@ -823,7 +823,7 @@ Children:
           Type: BaseDataVariableType
           DataType: Color
           ModellingRule: Optional
-          Value: "#25aae1"
+          Value: "#88c0d0"
         - Name: BorderColor
           Type: BaseDataVariableType
           DataType: Color
@@ -1024,7 +1024,7 @@ Children:
           Type: BaseDataVariableType
           DataType: Color
           ModellingRule: Optional
-          Value: "#063b59"
+          Value: "#2e3440"
         - Name: TextHorizontalAlignment
           Type: BaseVariableType
           DataType: TextHorizontalAlignment
@@ -1105,7 +1105,7 @@ Children:
           Type: BaseDataVariableType
           DataType: Color
           ModellingRule: Optional
-          Value: "#ffffff"
+          Value: "#eceff4"
         - Name: TextHorizontalAlignment
           Type: BaseVariableType
           DataType: TextHorizontalAlignment
@@ -1305,7 +1305,7 @@ Children:
           Type: BaseDataVariableType
           DataType: Color
           ModellingRule: Optional
-          Value: "#063b59"
+          Value: "#4c566a"
         - Name: BorderColor
           Type: BaseDataVariableType
           DataType: Color
@@ -1371,7 +1371,7 @@ Children:
           Type: BaseDataVariableType
           DataType: Color
           ModellingRule: Optional
-          Value: "#25aae1"
+          Value: "#88c0d0"
         - Name: BorderColor
           Type: BaseDataVariableType
           DataType: Color
@@ -1572,7 +1572,7 @@ Children:
           Type: BaseDataVariableType
           DataType: Color
           ModellingRule: Optional
-          Value: "#063b59"
+          Value: "#2e3440"
         - Name: TextHorizontalAlignment
           Type: BaseVariableType
           DataType: TextHorizontalAlignment
@@ -1653,7 +1653,7 @@ Children:
           Type: BaseDataVariableType
           DataType: Color
           ModellingRule: Optional
-          Value: "#ffffff"
+          Value: "#eceff4"
         - Name: TextHorizontalAlignment
           Type: BaseVariableType
           DataType: TextHorizontalAlignment
@@ -1853,7 +1853,7 @@ Children:
           Type: BaseDataVariableType
           DataType: Color
           ModellingRule: Optional
-          Value: "#063b59"
+          Value: "#4c566a"
         - Name: BorderColor
           Type: BaseDataVariableType
           DataType: Color
@@ -1919,7 +1919,7 @@ Children:
           Type: BaseDataVariableType
           DataType: Color
           ModellingRule: Optional
-          Value: "#25aae1"
+          Value: "#88c0d0"
         - Name: BorderColor
           Type: BaseDataVariableType
           DataType: Color
@@ -2000,7 +2000,7 @@ Children:
           Type: BaseDataVariableType
           DataType: Color
           ModellingRule: Optional
-          Value: "#063b59"
+          Value: "#2e3440"
         - Name: TextHorizontalAlignment
           Type: BaseVariableType
           DataType: TextHorizontalAlignment
@@ -2081,7 +2081,7 @@ Children:
           Type: BaseDataVariableType
           DataType: Color
           ModellingRule: Optional
-          Value: "#ffffff"
+          Value: "#eceff4"
         - Name: TextHorizontalAlignment
           Type: BaseVariableType
           DataType: TextHorizontalAlignment
@@ -2271,7 +2271,7 @@ Children:
         Type: BaseDataVariableType
         DataType: Color
         ModellingRule: Optional
-        Value: "#5a6b78"
+        Value: "#434c5e"
       - Name: TextHorizontalAlignment
         Type: BaseVariableType
         DataType: TextHorizontalAlignment
