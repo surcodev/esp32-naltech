@@ -113,7 +113,7 @@ Children:
 - Name: CadenaODBC
   Type: BaseDataVariableType
   DataType: String
-  Value: "Driver={ODBC Driver 17 for SQL Server};Server=localhost\\SQLEXPRESS;Database=NaltechDemo;Trusted_Connection=yes;TrustServerCertificate=yes;"
+  Value: "Driver={ODBC Driver 17 for SQL Server};Server=localhost;Database=NaltechDemo;Trusted_Connection=yes;TrustServerCertificate=yes;"
 - Name: SqlOk
   Type: BaseDataVariableType
   DataType: Boolean
