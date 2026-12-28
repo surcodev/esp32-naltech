@@ -12,7 +12,7 @@ Optix (simulación, 1 s) --ODBC--> SQL Server --ODBC--> Next.js --SSE--> navegad
 |---|---|
 | `Nodes/`, `ProjectFiles/` | Proyecto Optix. La simulación está en `ProjectFiles/NetSolution/SimuladorMezcladora.cs` |
 | `dashboard/` | Dashboard web (Next.js, TypeScript, Recharts) |
-| `POC_ESP32/` | Prueba de concepto del ESP32 como PLC (Modbus) |
+| `POC_ESP32/` | Prueba de concepto con un ESP32 real, independiente de la demo. `poc_esp32_optix` muestra una extrusora simulada dentro del ESP32, que actúa como PLC, con un DHT11 real; usa el firmware `plc_extrusora` por Wi-Fi (Modbus TCP). `poc_esp32_wifi_optix` es la prueba básica de LED y DHT11, con el mismo firmware o con `plc_esp32_dht11` |
 | `Nodes_backup/` | Copia del proyecto Optix original |
 
 ## Requisitos

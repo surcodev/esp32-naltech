@@ -378,3 +378,99 @@ Children:
           Type: BaseDataVariableType
           DataType: UInt32
           Value: 0
+      - Name: Temperatura
+        Type: ModbusTag
+        DataType: Int16
+        Children:
+        - Name: ArrayUpdateMode
+          Type: BaseDataVariableType
+          DataType: TagArrayUpdateMode
+          Value: 0
+        - Name: MemoryArea
+          Type: BaseDataVariableType
+          DataType: ModbusMemoryArea
+          Value: 2
+        - Name: MaximumLength
+          Type: BaseDataVariableType
+          DataType: Int32
+          Value: 80
+        - Name: NumRegister
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 4
+        - Name: NumCoil
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: NumDiscreteInput
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: BitOffset
+          Type: BaseDataVariableType
+          DataType: UInt32
+          Value: 0
+      - Name: Humedad
+        Type: ModbusTag
+        DataType: UInt16
+        Children:
+        - Name: ArrayUpdateMode
+          Type: BaseDataVariableType
+          DataType: TagArrayUpdateMode
+          Value: 0
+        - Name: MemoryArea
+          Type: BaseDataVariableType
+          DataType: ModbusMemoryArea
+          Value: 2
+        - Name: MaximumLength
+          Type: BaseDataVariableType
+          DataType: Int32
+          Value: 80
+        - Name: NumRegister
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 5
+        - Name: NumCoil
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: NumDiscreteInput
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: BitOffset
+          Type: BaseDataVariableType
+          DataType: UInt32
+          Value: 0
+      - Name: EdadSensor
+        Type: ModbusTag
+        DataType: UInt16
+        Children:
+        - Name: ArrayUpdateMode
+          Type: BaseDataVariableType
+          DataType: TagArrayUpdateMode
+          Value: 0
+        - Name: MemoryArea
+          Type: BaseDataVariableType
+          DataType: ModbusMemoryArea
+          Value: 2
+        - Name: MaximumLength
+          Type: BaseDataVariableType
+          DataType: Int32
+          Value: 80
+        - Name: NumRegister
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 6
+        - Name: NumCoil
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: NumDiscreteInput
+          Type: BaseDataVariableType
+          DataType: UInt16
+          Value: 0
+        - Name: BitOffset
+          Type: BaseDataVariableType
+          DataType: UInt32
+          Value: 0

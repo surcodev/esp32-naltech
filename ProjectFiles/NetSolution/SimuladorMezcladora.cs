@@ -31,6 +31,7 @@ public class SimuladorMezcladora : BaseNetLogic
     private const double TickSeg = 1.0;
     private const double CapacidadTnh = 5.0;   // capacidad nominal t/h
     private const double FactorPlan = 0.90;    // plan = 90% de la capacidad
+    private const double SegDisparo = 3.0;     // la proteccion tarda esto en cortar un motor sobrecargado
 
     // Valores nominales (operacion sana)
     private const double NomRpm = 300.0, NomTemp = 85.0, NomAmp = 120.0;
@@ -87,6 +88,8 @@ public class SimuladorMezcladora : BaseNetLogic
 
     // Telemetria viva
     private double rpm, tempC, amp, vib, pres, flujo, nivelTolva = 100.0, angulo;
+    private double segSobrecarga;     // tiempo con el motor sobrecargado
+    private bool motorDisparado;      // la proteccion ya corto el motor
 
     // Acumuladores del turno
     private double tnProducidas, tnTeoricas, tnPlan, tnConformes, minPlanificados, minParada;
@@ -189,7 +192,10 @@ public class SimuladorMezcladora : BaseNetLogic
 
         DetectarParadas();
 
-        bool detenida = fSobrecarga || fEmergencia;              // fallas con Detiene=true
+        // El motor sobrecargado sigue girando con el amperaje alto hasta que actua la proteccion
+        segSobrecarga = fSobrecarga ? segSobrecarga + TickSeg : 0;
+        motorDisparado = segSobrecarga > SegDisparo;
+        bool detenida = motorDisparado || fEmergencia;
         bool hayFalla = fSobretemp || fSobrecarga || fVibracion || fEmergencia || fBajaAlim;
 
         // Telemetria base con ruido 3%
@@ -459,7 +465,7 @@ public class SimuladorMezcladora : BaseNetLogic
         bool fVibracion = Bool("FallaVibracion");
         bool fEmergencia = Bool("FallaEmergencia");
         bool fBajaAlim = Bool("FallaBajaAlim");
-        bool detenida = fSobrecarga || fEmergencia;
+        bool detenida = motorDisparado || fEmergencia;
         bool hayFalla = fSobretemp || fSobrecarga || fVibracion || fEmergencia || fBajaAlim;
 
         // Valores numericos
