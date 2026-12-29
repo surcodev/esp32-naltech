@@ -29,13 +29,26 @@ Optix (simulación, 1 s) --ODBC--> SQL Server --ODBC--> Next.js --SSE--> navegad
    npm run build
    npm start
    ```
-3. Abre http://localhost:3000. Para desarrollar, usa `npm run dev`.
+3. Crea el historial simulado de las 3 líneas (52 semanas). Repite el comando cuando quieras llegar hasta la última semana cerrada:
+   ```
+   npm run historial
+   ```
+4. Abre http://localhost:3000. Para desarrollar, usa `npm run dev`.
 
 Sin configuración, el dashboard se conecta a `localhost` con autenticación de Windows. Para otro
 servidor o usuario, copia `dashboard/.env.example` como `dashboard/.env.local` y edita `SQL_CADENA`.
 Optix usa la variable `CadenaODBC` de `Nodes/Model/Maquina/Maquina.yaml`; ambas deben apuntar a la misma base.
 
-## KPIs
+## Páginas del dashboard
+| Página | Contenido | Origen |
+|---|---|---|
+| Semanal, 3 líneas (`/semanal`) | Producción, merma, reproceso, uso de capacidad y tiempo muerto por semana | `Lineas`, `ProduccionDiaria` y `ParadasDiarias`, creadas por `npm run historial`. Funciona sin Optix en marcha |
+| En vivo, Línea 2 (`/`) | OEE, sensores y fallas del turno | `Telemetria`, `Produccion` y `Paradas`, escritas por Optix |
+
+Los datos en vivo no se suman al historial. Las fórmulas están al pie de la página semanal; fórmulas y metas, en
+`dashboard/lib/semanal.ts`. Los sucesos puestos a propósito, en `SUCESOS` de `dashboard/scripts/historial.mjs`.
+
+## KPIs en vivo
 | KPI | Fórmula | Meta |
 |---|---|---|
 | OEE | Disponibilidad × Rendimiento × Calidad | 75 % |

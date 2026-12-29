@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "historial": "node --env-file-if-exists=.env.local scripts/historial.mjs"
   },
   "dependencies": {
     "msnodesqlv8": "^6.3.1",

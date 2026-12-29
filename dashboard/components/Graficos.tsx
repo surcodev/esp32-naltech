@@ -2,10 +2,10 @@
 import { Area, Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { METAS, NOMBRES, pct, type Minuto } from "@/lib/kpi";
 
-const EJE = { stroke: "var(--borde)", tick: { fill: "var(--tinta2)", fontSize: 12 }, tickLine: false } as const;
+export const EJE = { stroke: "var(--borde)", tick: { fill: "var(--tinta2)", fontSize: 12 }, tickLine: false } as const;
 const MARGEN = { top: 8, right: 8, bottom: 0, left: 0 };
 
-function Ayuda({ activo, titulo, filas }: { activo?: boolean; titulo: string; filas: [string, string][] }) {
+export function Ayuda({ activo, titulo, filas }: { activo?: boolean; titulo: string; filas: [string, string][] }) {
   if (!activo) return null;
   return (
     <div className="ayuda">

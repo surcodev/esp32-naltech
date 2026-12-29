@@ -94,6 +94,23 @@ main { display: grid; gap: 14px; padding: 14px 24px 24px; max-width: 1720px; }
 .perdida > div:first-child { display: flex; justify-content: space-between; margin-bottom: 6px; }
 .perdida strong { font-variant-numeric: tabular-nums; }
 
+.cinco { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.kpi.neutro { border-top-color: var(--serie); }
+.cinco .kpi p { font-size: 13px; color: var(--tinta2); }
+.columna { display: grid; align-content: start; gap: 14px; min-width: 0; }
+.kpi h2.linea-t { font-size: 18px; font-weight: 600; color: var(--fuerte); }
+.panel > .lectura { margin-top: 6px; min-height: 63px; font-size: 14px; line-height: 1.5; }
+.lectura b { font-weight: 600; } .lectura b:not([class]) { color: var(--tinta); }
+.kpi .lectura b { margin-left: 0; white-space: normal; }
+.claves { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; }
+.claves i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; }
+.panel > .eje-t { margin-top: 8px; font-size: 12px; }
+.filtro select { padding: 5px 10px; border: 1px solid var(--borde); border-radius: 6px; background: var(--panel); color: var(--tinta); font: inherit; }
+.filtro button:disabled { opacity: .4; cursor: default; }
+.filtro > span { margin-left: 8px; }
+summary { font-size: 15px; font-weight: 600; cursor: pointer; }
+td.barra { width: 35%; padding-left: 16px; }
+
 table { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 13px; }
 th { padding: 4px 8px 6px 0; text-align: left; font-weight: 600; color: var(--tinta2); border-bottom: 1px solid var(--borde); }
 td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--linea); }
@@ -134,6 +151,7 @@ tr.activa td { color: var(--rojo-t); font-weight: 600; }
 @media (max-width: 1150px) {
   .cabeza { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cabeza .heroe { grid-column: 1 / -1; grid-row: auto; }
+  .cinco { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .tres, .tres-iguales, .dos, .guia-cabeza { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 720px) {
@@ -143,6 +161,7 @@ tr.activa td { color: var(--rojo-t); font-weight: 600; }
   nav { display: flex; flex-wrap: wrap; } .nota { display: none; }
   header { flex-wrap: wrap; padding: 14px 14px 0; } main { padding: 14px; }
   .cabeza, .sensores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cinco { grid-template-columns: repeat(2, minmax(0, 1fr)); } .filtro { flex-wrap: wrap; }
   .kpi.ancho { order: 1; }
   .preguntas { flex-direction: column; } .por { line-height: 1; }
   .formula { grid-template-columns: minmax(0, 1fr); }

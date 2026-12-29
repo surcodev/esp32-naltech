@@ -409,7 +409,7 @@ Children:
       Type: BaseVariableType
       DataType: Size
       ModellingRule: Optional
-      Value: 420.0
+      Value: 480.0
     - Name: Height
       Type: BaseVariableType
       DataType: Size
@@ -429,7 +429,7 @@ Children:
       Type: BaseDataVariableType
       DataType: LocalizedText
       ModellingRule: Optional
-      Value: {"LocaleId":"en-US","Text":"Extrusora de alimento para camarón"}
+      Value: {"LocaleId":"en-US","Text":"Línea 2: extrusora de alimento para camarón"}
     - Name: FontSize
       Type: BaseDataVariableType
       DataType: Size
