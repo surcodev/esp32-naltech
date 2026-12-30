@@ -23,3 +23,6 @@ ProjectFiles/UserDefinedModule.xml
 !/dashboard/
 POC_ESP32/*/ProjectFiles/NetSolution/
 POC_ESP32/*/ProjectFiles/UserDefinedModule.xml
+
+# Copia de seguridad de la base de datos de la demo
+!/NaltechDemo_*.bak

@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "tablas": "node --env-file-if-exists=.env.local scripts/tablas.mjs",
     "historial": "node --env-file-if-exists=.env.local scripts/historial.mjs"
   },
   "dependencies": {

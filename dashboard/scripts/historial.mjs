@@ -1,22 +1,19 @@
 // Crea y llena el historial SIMULADO de las 3 líneas: las últimas 52 semanas cerradas (lunes a sábado).
-// Solo toca sus tablas (Lineas, ProduccionDiaria y ParadasDiarias); las que escribe Optix no cambian.
+// Solo rehace ProduccionDiaria y ParadasDiarias; lo que escribe Optix y tus metas no cambian.
 // Se puede ejecutar de nuevo cuando se quiera: borra su historial y lo genera hasta la semana pasada.
 // Uso: npm run historial
-import { createRequire } from "node:module";
-
-const driver = createRequire(import.meta.url)("msnodesqlv8");
-const CADENA =
-  process.env.SQL_CADENA ??
-  "Driver={ODBC Driver 17 for SQL Server};Server=localhost;Database=NaltechDemo;Trusted_Connection=yes;TrustServerCertificate=yes;";
+import { LINEAS as FICHAS, conectar, prepararTablas, valor } from "./base.mjs";
+import { describir } from "./descripciones.mjs";
 
 const SEMANAS = 52, DIAS = 6, MIN_DIA = 1440;
 
-// Capacidad y ritmo en t/h; paradas en minutos por día
-const LINEAS = [
-  { id: "L1", nombre: "Línea 1", proceso: "Soya extruida", capacidad: 10, ritmo: 8.4, paradas: { Proceso: 80, Mantenimiento: 35, Externa: 12 } },
-  { id: "L2", nombre: "Línea 2", proceso: "Alimento extruido", capacidad: 5, ritmo: 4.1, paradas: { Proceso: 150, Mantenimiento: 45, Externa: 20 } },
-  { id: "L3", nombre: "Línea 3", proceso: "Alimento extruido", capacidad: 10, ritmo: 8.7, paradas: { Proceso: 170, Mantenimiento: 50, Externa: 20 } },
-];
+// Paradas habituales, en minutos por día. Capacidad y ritmo están en base.mjs
+const PARADAS = {
+  L1: { Proceso: 80, Mantenimiento: 35, Externa: 12 },
+  L2: { Proceso: 150, Mantenimiento: 45, Externa: 20 },
+  L3: { Proceso: 170, Mantenimiento: 50, Externa: 20 },
+};
+const LINEAS = FICHAS.map(l => ({ ...l, paradas: PARADAS[l.id] }));
 
 // Los de mantenimiento son las mismas fallas que se pueden provocar en Optix
 const MOTIVOS = {
@@ -81,8 +78,6 @@ function generar() {
 }
 
 const ESQUEMA = `
-IF OBJECT_ID('dbo.Lineas','U') IS NULL CREATE TABLE dbo.Lineas(
-  linea CHAR(2) PRIMARY KEY, nombre NVARCHAR(20) NOT NULL, proceso NVARCHAR(40) NOT NULL, capacidad_tnh FLOAT NOT NULL);
 IF OBJECT_ID('dbo.ProduccionDiaria','U') IS NULL CREATE TABLE dbo.ProduccionDiaria(
   fecha DATE NOT NULL, linea CHAR(2) NOT NULL REFERENCES dbo.Lineas(linea), producto NVARCHAR(20) NOT NULL,
   tn_terminado FLOAT NOT NULL, tn_reproceso FLOAT NOT NULL, tn_merma FLOAT NOT NULL, min_planificados FLOAT NOT NULL,
@@ -91,7 +86,6 @@ IF OBJECT_ID('dbo.ParadasDiarias','U') IS NULL CREATE TABLE dbo.ParadasDiarias(
   id INT IDENTITY PRIMARY KEY, fecha DATE NOT NULL, linea CHAR(2) NOT NULL REFERENCES dbo.Lineas(linea),
   categoria NVARCHAR(20) NOT NULL, motivo NVARCHAR(60) NOT NULL, minutos FLOAT NOT NULL);`;
 
-const valor = v => (typeof v === "number" ? v : `N'${String(v).replaceAll("'", "''")}'`);
 function insertar(tabla, columnas, filas) {
   const partes = [];
   for (let i = 0; i < filas.length; i += 500) // SQL Server admite hasta 1000 filas por INSERT
@@ -99,16 +93,16 @@ function insertar(tabla, columnas, filas) {
   return partes;
 }
 
-const conexion = await new Promise((ok, mal) => driver.open({ conn_str: CADENA, conn_timeout: 5 }, (e, c) => (e ? mal(e) : ok(c))));
-const ejecutar = sql => new Promise((ok, mal) => conexion.query({ query_str: sql, query_timeout: 60 }, (e, filas) => (e ? mal(e) : ok(filas))));
-
+const { ejecutar, cerrar } = await conectar();
 const { produccion, paradas } = generar();
 try {
-  await ejecutar(ESQUEMA);
   await ejecutar("SET XACT_ABORT ON; BEGIN TRANSACTION;");
-  await ejecutar("DELETE dbo.ParadasDiarias; DELETE dbo.ProduccionDiaria; DELETE dbo.Lineas;");
+  await prepararTablas(ejecutar);
+  await ejecutar(ESQUEMA);
+  await prepararTablas(ejecutar); // ahora que existen, relaciona las tablas del historial
+  await describir(ejecutar);
+  await ejecutar("DELETE dbo.ParadasDiarias; DELETE dbo.ProduccionDiaria;");
   const lotes = [
-    ...insertar("Lineas", "linea,nombre,proceso,capacidad_tnh", LINEAS.map(l => [l.id, l.nombre, l.proceso, l.capacidad])),
     ...insertar("ProduccionDiaria", "fecha,linea,producto,tn_terminado,tn_reproceso,tn_merma,min_planificados", produccion),
     ...insertar("ParadasDiarias", "fecha,linea,categoria,motivo,minutos", paradas),
   ];
@@ -120,5 +114,5 @@ try {
   console.error("No se pudo crear el historial:", e.message);
   process.exitCode = 1;
 } finally {
-  conexion.close(() => {});
+  cerrar();
 }

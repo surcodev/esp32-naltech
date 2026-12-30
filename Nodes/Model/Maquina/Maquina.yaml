@@ -21,7 +21,7 @@ Children:
 - Name: ColorEstadoTexto
   Type: BaseDataVariableType
   DataType: Color
-  Value: "#2e3440"
+  Value: "#0f2f3e"
 - Name: Rpm
   Type: BaseDataVariableType
   DataType: Float
@@ -151,3 +151,31 @@ Children:
 - Name: FlujoFuera
   Type: BaseDataVariableType
   DataType: Boolean
+- Name: Titulo
+  Type: BaseDataVariableType
+  DataType: String
+  Value: "Línea 2: extrusora de alimento Aquatech"
+- Name: RpmRango
+  Type: BaseDataVariableType
+  DataType: String
+  Value: "Normal 270 - 330 rpm"
+- Name: TempRango
+  Type: BaseDataVariableType
+  DataType: String
+  Value: "Normal 75 - 95 °C"
+- Name: AmperajeRango
+  Type: BaseDataVariableType
+  DataType: String
+  Value: "Normal 100 - 140 A"
+- Name: VibracionRango
+  Type: BaseDataVariableType
+  DataType: String
+  Value: "Normal 0 - 4 mm/s"
+- Name: PresionRango
+  Type: BaseDataVariableType
+  DataType: String
+  Value: "Normal 35 - 45 bar"
+- Name: FlujoRango
+  Type: BaseDataVariableType
+  DataType: String
+  Value: "Normal 3.7 - 4.5 t/h"

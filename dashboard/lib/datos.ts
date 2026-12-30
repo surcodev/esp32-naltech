@@ -1,15 +1,30 @@
 import "server-only";
-import { calcular, type Acumulado, type Falla, type Instantanea, type Lectura } from "./kpi";
-import { consultar } from "./sql";
+import { calcular, type Acumulado, type ClaveKpi, type Config, type Falla, type FichaVivo, type Instantanea, type Kpis, type Lectura, type LecturaHora, type Sensor, type TipoFalla, type Zona } from "./kpi";
+import { consultar, errorSql } from "./sql";
 
 const ACUM = "tn_producidas producidas, tn_teoricas teoricas, tn_plan [plan], tn_conformes conformes, min_planificados minPlan, min_parada minParada";
 const SENS = "rpm, temp_c, amperaje, vibracion, presion, flujo_tnh";
 
-// Optix guarda estos motivos sin tildes; aquí solo se corrige cómo se muestran
-const TILDES: Record<string, string> = {
-  "Vibracion excesiva": "Vibración excesiva",
-  "Baja alimentacion (tolva vacia)": "Baja alimentación (tolva vacía)",
-};
+// Metas, rangos y catálogos. Se releen cada 5 s: un cambio en SQL Server se ve sin reiniciar nada
+let config: { valor: Config; leida: number } | null = null;
+async function leerConfig(): Promise<Config> {
+  if (config && Date.now() - config.leida < 5000) return config.valor;
+  // La línea en vivo es la que Optix está escribiendo
+  const [ficha] = await consultar<FichaVivo>(
+    `SELECT l.linea, l.nombre, l.equipo, l.capacidad_tnh capacidad, l.ritmo_tnh ritmo, l.factor_plan factorPlan
+     FROM dbo.Lineas l WHERE l.linea = (SELECT TOP 1 linea FROM dbo.Telemetria ORDER BY id DESC)`,
+  );
+  const metas = await consultar<{ indicador: ClaveKpi; valor: number }>("SELECT indicador, valor FROM dbo.Metas WHERE ambito = 'vivo'");
+  const sensores = await consultar<Sensor>(
+    `SELECT sensor clave, nombre, unidad, decimales [dec], minimo [min], maximo [max], descripcion que
+     FROM dbo.Sensores WHERE linea = (SELECT TOP 1 linea FROM dbo.Telemetria ORDER BY id DESC) ORDER BY orden`,
+  );
+  const zonas = await consultar<Zona>("SELECT zona nombre, hasta FROM dbo.ZonasOee ORDER BY hasta");
+  const tiposFalla = await consultar<TipoFalla>("SELECT nombre, componente, efecto, indicador FROM dbo.Fallas ORDER BY detiene DESC, indicador DESC, nombre");
+  const valor = { ficha, metas: Object.fromEntries(metas.map(m => [m.indicador, m.valor])) as Kpis, sensores, zonas, tiposFalla };
+  config = { valor, leida: Date.now() };
+  return valor;
+}
 
 // Últimos 30 min, por minuto. Se filtra por id (clave primaria, una fila por segundo) para no
 // recorrer la tabla. dmin <= 0 es un reinicio de los acumuladores: esa diferencia no vale.
@@ -27,7 +42,7 @@ GROUP BY CONVERT(varchar(16), ts, 120) ORDER BY minuto`;
 
 type FilaTel = Lectura & { hora: string; estado: string; segSinDatos: number };
 type FilaProd = Acumulado & { inicio: string };
-type FilaParada = { id: number; inicio: string; orden: string; cerrada: number; motivo: string | null; componente: string | null; minutos: number | null };
+type FilaParada = { id: number; inicio: string; estado: Falla["estado"]; motivo: string | null; componente: string | null; minutos: number | null };
 
 export async function leer(): Promise<Instantanea> {
   try {
@@ -40,20 +55,27 @@ export async function leer(): Promise<Instantanea> {
     );
     if (!tel || !prod) return { ok: false, error: "Todavía no hay datos. Ejecuta la aplicación de Optix." };
 
-    const historia = await consultar<Lectura>(
-      `SELECT ${SENS} FROM (SELECT TOP 60 id, ${SENS} FROM dbo.Telemetria ORDER BY id DESC) t ORDER BY id`,
+    const conf = await leerConfig();
+    const historia = await consultar<LecturaHora>(
+      `SELECT ${SENS}, CONVERT(varchar(8), ts, 108) hora FROM (SELECT TOP 60 id, ts, ${SENS} FROM dbo.Telemetria ORDER BY id DESC) t ORDER BY id`,
     );
     const minutos = await consultar<Acumulado & { minuto: string }>(POR_MINUTO);
+    // Sin hora de fin: sigue activa si la máquina no volvió a operar desde entonces. Si volvió, Optix se cerró
+    // con la falla activa y nunca registró el final.
     const paradas = await consultar<FilaParada>(
       `SELECT TOP 8 CAST(id AS int) id, CONVERT(varchar(5), ts_inicio, 103) + ' ' + CONVERT(varchar(8), ts_inicio, 108) inicio,
-         CONVERT(varchar(19), ts_inicio, 120) orden, CASE WHEN ts_fin IS NULL THEN 0 ELSE 1 END cerrada, motivo, componente, minutos
-       FROM dbo.Paradas ORDER BY id DESC`,
+         CASE WHEN ts_fin IS NOT NULL THEN 'cerrada'
+              WHEN DATEADD(second, 2, ts_inicio) >= (SELECT TOP 1 ts FROM dbo.Telemetria WHERE estado = 'Operando' ORDER BY id DESC)
+                AND NOT EXISTS (SELECT 1 FROM dbo.Paradas q WHERE q.id > p.id AND q.motivo = p.motivo) THEN 'activa'
+              ELSE 'sin cierre' END estado, f.nombre motivo, f.componente, minutos
+       FROM dbo.Paradas p LEFT JOIN dbo.Fallas f ON f.motivo = p.motivo ORDER BY id DESC`,
     );
 
     const { inicio, ...produccion } = prod;
     const { hora, estado, segSinDatos, ...sensores } = tel;
     return {
       ok: true,
+      config: conf,
       hora,
       estado,
       segSinDatos: Math.max(0, segSinDatos),
@@ -71,15 +93,14 @@ export async function leer(): Promise<Instantanea> {
       fallas: paradas.map((p): Falla => ({
         id: p.id,
         inicio: p.inicio,
-        motivo: TILDES[p.motivo ?? ""] ?? p.motivo ?? "",
+        motivo: p.motivo ?? "",
         componente: p.componente ?? "",
         segundos: p.minutos == null ? null : Math.round(p.minutos * 60),
-        // Abierta desde antes de este turno: Optix se cerró con la falla activa
-        estado: p.cerrada ? "cerrada" : p.orden < inicio ? "sin cierre" : "activa",
+        estado: p.estado,
       })),
     };
   } catch (e) {
     console.error("[sql]", e);
-    return { ok: false, error: "Sin conexión a SQL Server" };
+    return { ok: false, error: errorSql(e) };
   }
 }

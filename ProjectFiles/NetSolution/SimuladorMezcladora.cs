@@ -15,7 +15,7 @@ using UAManagedCore;
 ///
 /// Cada tick (1 s):
 ///  - evoluciona la telemetria segun las fallas activas (variables Falla* del modelo),
-///  - acumula la produccion del turno y calcula los 5 KPIs,
+///  - acumula la produccion del turno (los KPIs los calcula el dashboard web),
 ///  - publica textos, colores y angulo para el HMI,
 ///  - encola telemetria/produccion y aperturas/cierres de parada para el hilo SQL.
 ///
@@ -23,20 +23,47 @@ using UAManagedCore;
 /// simulacion si la base de datos no responde. Si no hay SQL, la demo sigue corriendo
 /// (SqlOk = false).
 ///
-/// El dashboard web (dashboard/lib/kpi.ts) repite formulas y metas: si cambian aqui, cambiar alla.
+/// Capacidad, ritmo, plan, rangos y avisos se leen de SQL Server (Lineas, Sensores y Fallas),
+/// las mismas tablas que usa el dashboard web. Sin esas tablas se usan los valores de este archivo.
 /// </summary>
 public class SimuladorMezcladora : BaseNetLogic
 {
     // ---- Configuracion ----
     private const double TickSeg = 1.0;
-    private const double CapacidadTnh = 5.0;   // capacidad nominal t/h
-    private const double FactorPlan = 0.90;    // plan = 90% de la capacidad
+    private const string Linea = "L2";         // linea de la planta que representa esta maquina
     private const double SegDisparo = 3.0;     // la proteccion tarda esto en cortar un motor sobrecargado
+
+    // El barril guarda el calor: con la maquina detenida se enfria despacio y al arrancar se recupera
+    private const double TempAmbiente = 25.0, SegEnfriar = 3600.0, SegCalentar = 120.0;
 
     // Valores nominales (operacion sana)
     private const double NomRpm = 300.0, NomTemp = 85.0, NomAmp = 120.0;
     private const double NomVib = 2.0, NomPres = 40.0;
-    private static double NomFlujo => CapacidadTnh;
+
+    // Valores de respaldo: LeerConfig los reemplaza con los de SQL Server (siempre bajo lock(bloqueo))
+    private double CapacidadTnh = 5.0;         // capacidad nominal t/h
+    private double NomFlujo = 4.1;             // ritmo normal de la linea, t/h
+    private double FactorPlan = 0.80;          // plan = 80% de la capacidad
+    private string titulo = "Línea 2: extrusora de alimento Aquatech";
+
+    private sealed class Rango
+    {
+        public double Min, Max;
+        public string Unidad;
+        public bool Fuera(double v) => v < Min || v > Max;
+        public string Texto => "Normal " + Min.ToString("0.##") + " - " + Max.ToString("0.##") + " " + Unidad;
+    }
+
+    private readonly System.Collections.Generic.Dictionary<string, Rango> rangos =
+        new System.Collections.Generic.Dictionary<string, Rango>
+        {
+            ["rpm"] = new Rango { Min = 270, Max = 330, Unidad = "rpm" },
+            ["temp_c"] = new Rango { Min = 75, Max = 95, Unidad = "°C" },
+            ["amperaje"] = new Rango { Min = 100, Max = 140, Unidad = "A" },
+            ["vibracion"] = new Rango { Min = 0, Max = 4, Unidad = "mm/s" },
+            ["presion"] = new Rango { Min = 35, Max = 45, Unidad = "bar" },
+            ["flujo_tnh"] = new Rango { Min = 3.7, Max = 4.5, Unidad = "t/h" },
+        };
 
     // Colores por defecto de los componentes (coinciden con Maquina.yaml)
     private const string ColBarril = "#8a96a3", ColMotor = "#4c5a70";
@@ -77,7 +104,7 @@ public class SimuladorMezcladora : BaseNetLogic
     private readonly System.Collections.Generic.Dictionary<string, long> paradaId =
         new System.Collections.Generic.Dictionary<string, long>();
 
-    private IUANode maquina, dash;
+    private IUANode maquina;
     private PeriodicTask tareaSim, tareaSql, tareaAnim;
     private int cuadro;
     private int sqlOcupado;
@@ -88,6 +115,7 @@ public class SimuladorMezcladora : BaseNetLogic
 
     // Telemetria viva
     private double rpm, tempC, amp, vib, pres, flujo, nivelTolva = 100.0, angulo;
+    private double tempBarril = NomTemp;
     private double segSobrecarga;     // tiempo con el motor sobrecargado
     private bool motorDisparado;      // la proteccion ya corto el motor
 
@@ -101,7 +129,6 @@ public class SimuladorMezcladora : BaseNetLogic
     public override void Start()
     {
         maquina = Project.Current.Get("Model/Maquina");
-        dash = Project.Current.Get("Model/Dashboard");
 
         foreach (var f in Fallas)
             fallaPrev[f.Var] = false;
@@ -149,8 +176,6 @@ public class SimuladorMezcladora : BaseNetLogic
             minPlanificados = minParada = 0;
             nivelTolva = 100.0;
             angulo = 0;
-            minutos.Clear();
-            minutoActual = DateTime.MinValue;
         }
     }
     #endregion
@@ -172,7 +197,6 @@ public class SimuladorMezcladora : BaseNetLogic
             {
                 Avanzar();
                 Publicar();
-                PublicarDashboard();
             }
             catch (Exception e)
             {
@@ -200,7 +224,9 @@ public class SimuladorMezcladora : BaseNetLogic
 
         // Telemetria base con ruido 3%
         rpm = Ruido(NomRpm, 0.03);
-        tempC = Ruido(NomTemp, 0.03);
+        tempBarril += detenida ? (TempAmbiente - tempBarril) * TickSeg / SegEnfriar
+                               : (NomTemp - tempBarril) * TickSeg / SegCalentar;
+        tempC = Ruido(tempBarril, 0.03);
         amp = Ruido(NomAmp, 0.03);
         vib = Ruido(NomVib, 0.03);
         pres = Ruido(NomPres, 0.03);
@@ -208,12 +234,16 @@ public class SimuladorMezcladora : BaseNetLogic
 
         // Efecto de cada falla
         if (fSobretemp) tempC = Ruido(118.0, 0.03);
+        if (fSobrecarga)
+        {
+            amp = Ruido(185.0, 0.05);
+            vib = Ruido(3.5, 0.05);     // el tornillo forzado vibra mas, sin salir del rango normal
+        }
         if (fVibracion) vib = Ruido(8.5, 0.10);
-        if (fSobrecarga) amp = Ruido(185.0, 0.05);
         if (fBajaAlim)
         {
             nivelTolva = Math.Max(0.0, nivelTolva - 2.0);
-            flujo = Ruido(CapacidadTnh * 0.35, 0.08);
+            flujo = Ruido(NomFlujo * 0.35, 0.08);
             pres = Ruido(26.0, 0.05);
         }
         else
@@ -225,6 +255,7 @@ public class SimuladorMezcladora : BaseNetLogic
         {
             rpm = 0; flujo = 0; pres = 0;
             amp = Ruido(5.0, 0.3);
+            vib = Ruido(0.05, 0.5);     // nada gira: solo queda el ruido del sensor
         }
 
         // ---- acumular produccion del tick ----
@@ -267,196 +298,16 @@ public class SimuladorMezcladora : BaseNetLogic
             if (actual)
             {
                 paradaIni[f.Var] = ahora;
-                ultimas.Insert(0, new FallaVista { Var = f.Var, Aviso = f.Aviso, Inicio = ahora });
-                if (ultimas.Count > NumFallas) ultimas.RemoveAt(NumFallas);
                 colaParadas.Enqueue(new ParadaEvt { Abrir = true, Ts = ahora, Motivo = f.Motivo, Componente = f.Componente, Clave = f.Var });
             }
             else
             {
                 DateTime ini = paradaIni.TryGetValue(f.Var, out var v) ? v : ahora;
                 double mins = (ahora - ini).TotalMinutes;
-                var vista = ultimas.Find(u => u.Var == f.Var && u.Fin == null);
-                if (vista != null) vista.Fin = ahora;
                 colaParadas.Enqueue(new ParadaEvt { Abrir = false, Ts = ahora, Minutos = mins, Clave = f.Var });
             }
         }
     }
-
-    #region Dashboard
-    private const int NumMinutos = 30, NumFallas = 5;
-    private const double MetaCumpl = 0.95, MetaOee = 0.75, MetaDisp = 0.90, MetaRend = 0.85, MetaCal = 0.95;
-
-    // Acumuladores del turno en un instante; la resta de dos da lo ocurrido entre ellos
-    private struct Acum
-    {
-        public double Prod, Teor, Plan, Conf, Min, Parada;
-
-        public static Acum operator -(Acum a, Acum b) => new Acum
-        {
-            Prod = a.Prod - b.Prod, Teor = a.Teor - b.Teor, Plan = a.Plan - b.Plan,
-            Conf = a.Conf - b.Conf, Min = a.Min - b.Min, Parada = a.Parada - b.Parada
-        };
-
-        public double Disp => Div(Min - Parada, Min);
-        // Teor crece tambien con la maquina parada: se mide solo contra el tiempo operado,
-        // si no cada parada se descontaria dos veces en el OEE
-        public double Operado => Teor * Disp;
-        public double Rend => Div(Prod, Operado);
-        public double Cal => Div(Conf, Prod);
-        public double Oee => Disp * Rend * Cal;
-        public double Cumpl => Div(Prod, Plan);
-    }
-
-    private sealed class FallaVista
-    {
-        public string Var, Aviso;
-        public DateTime Inicio;
-        public DateTime? Fin;
-        public bool SinCierre;   // quedo abierta en una ejecucion anterior
-    }
-
-    private sealed class PuntoMinuto
-    {
-        public DateTime Hora;
-        public double Oee;
-    }
-
-    private readonly System.Collections.Generic.List<PuntoMinuto> minutos = new System.Collections.Generic.List<PuntoMinuto>();
-    private readonly System.Collections.Generic.List<FallaVista> ultimas = new System.Collections.Generic.List<FallaVista>();
-    private DateTime minutoActual = DateTime.MinValue;
-    private Acum inicioMinuto, anterior;
-    private bool fallasLeidas;
-
-    private static double Div(double a, double b) => b != 0 ? a / b : 0.0;
-
-    private void PublicarDashboard()
-    {
-        var a = new Acum { Prod = tnProducidas, Teor = tnTeoricas, Plan = tnPlan, Conf = tnConformes, Min = minPlanificados, Parada = minParada };
-
-        // Punto del minuto en curso: se recalcula en cada tick hasta que cambia el minuto
-        DateTime ahora = DateTime.Now;
-        DateTime minuto = ahora.Date.AddMinutes(Math.Floor(ahora.TimeOfDay.TotalMinutes));
-        if (minuto != minutoActual)
-        {
-            inicioMinuto = minutoActual == DateTime.MinValue ? new Acum() : anterior;
-            minutoActual = minuto;
-            minutos.Add(new PuntoMinuto { Hora = minuto });
-            if (minutos.Count > NumMinutos)
-                minutos.RemoveAt(0);
-        }
-        anterior = a;
-        minutos[minutos.Count - 1].Oee = (a - inicioMinuto).Oee;
-
-        double difPlan = a.Prod - a.Plan;
-        EscribirDash("ProduccionTxt", a.Prod.ToString("0.00") + " t");
-        EscribirDash("ProduccionMeta", "Plan " + a.Plan.ToString("0.00") + " t   " + Signo(difPlan) + Math.Abs(difPlan).ToString("0.00") + " t");
-        EscribirDash("ProduccionBien", difPlan >= 0);
-        Kpi("Cumplimiento", a.Cumpl, MetaCumpl);
-        Kpi("Oee", a.Oee, MetaOee);
-        Kpi("Disponibilidad", a.Disp, MetaDisp);
-        Kpi("Rendimiento", a.Rend, MetaRend);
-        Kpi("Calidad", a.Cal, MetaCal);
-        PublicarCalculos(a);
-        EscribirDash("OeeAguja", (float)(Math.Max(0, Math.Min(1, a.Oee)) * 100));
-        EscribirDash("OeeZona", ZonaOee(a.Oee));
-
-        EscribirDash("OeeAhora", "Minuto actual: " + Pct(minutos[minutos.Count - 1].Oee));
-        // El minuto mas reciente queda siempre a la derecha
-        for (int i = 0; i < NumMinutos; i++)
-        {
-            int k = i - (NumMinutos - minutos.Count);
-            // Minimo visible: un minuto en 0 % debe distinguirse de uno sin datos
-            double v = k < 0 ? 0 : Math.Max(1.5, Math.Min(100, minutos[k].Oee * 100));
-            EscribirDash("Min" + i.ToString("00"), (float)v);
-            EscribirDash("Bajo" + i.ToString("00"), k >= 0 && minutos[k].Oee < MetaOee);
-            if (i % 5 == 4)
-                EscribirDash("Hora" + (i / 5), k < 0 ? "" : minutos[k].Hora.ToString("HH:mm"));
-        }
-
-        double pDisp = (a.Teor - a.Operado) * 1000, pRend = Math.Max(0, a.Operado - a.Prod) * 1000, pCal = (a.Prod - a.Conf) * 1000;
-        double mayor = Math.Max(1, Math.Max(pDisp, Math.Max(pRend, pCal)));
-        Perdida("Disp", pDisp, mayor);
-        Perdida("Rend", pRend, mayor);
-        Perdida("Cal", pCal, mayor);
-
-        for (int i = 0; i < NumFallas; i++)
-        {
-            var f = i < ultimas.Count ? ultimas[i] : null;
-            string pre = "Falla" + i;
-            EscribirDash(pre + "Inicio", f == null ? "" : f.Inicio.ToString("dd/MM HH:mm:ss"));
-            EscribirDash(pre + "Motivo", f == null ? (i == 0 ? "Sin fallas registradas" : "") : f.Aviso);
-            EscribirDash(pre + "Duracion", f == null ? "" : f.SinCierre ? "Sin cierre" : Duracion((f.Fin ?? ahora) - f.Inicio) + (f.Fin == null ? " (activa)" : ""));
-            EscribirDash(pre + "Activa", f != null && f.Fin == null && !f.SinCierre);
-        }
-    }
-
-    private static string Pct(double v) => (v * 100).ToString("0.0") + " %";
-    private static string Signo(double v) => v >= 0 ? "+" : "-";
-    private static string Duracion(TimeSpan t) =>
-        t.TotalSeconds < 60 ? (int)t.TotalSeconds + " s" : (int)t.TotalMinutes + " min " + t.Seconds + " s";
-
-    private void Kpi(string nombre, double valor, double meta)
-    {
-        double dif = (valor - meta) * 100;
-        EscribirDash(nombre + "Txt", Pct(valor));
-        EscribirDash(nombre + "Meta", "Meta " + (meta * 100).ToString("0") + " %   " + Signo(dif) + Math.Abs(dif).ToString("0.0") + " pts");
-        EscribirDash(nombre + "Bien", valor >= meta);
-    }
-
-    // Formula de cada KPI con los valores del momento, para la pantalla Guia.
-    // Si cambia una formula en Acum hay que cambiarla tambien aqui y en los textos de la Guia.
-    private void PublicarCalculos(Acum a)
-    {
-        EscribirDash("OeeCalc", Pct(a.Disp) + " × " + Pct(a.Rend) + " × " + Pct(a.Cal) + " = " + Pct(a.Oee));
-        EscribirDash("DisponibilidadCalc", "(" + Min(a.Min) + " − " + Min(a.Parada) + ") ÷ " + Min(a.Min) + " = " + Pct(a.Disp));
-        EscribirDash("RendimientoCalc", Kg(a.Prod) + " ÷ (" + Kg(a.Teor) + " × " + Pct(a.Disp) + ") = " + Pct(a.Rend));
-        EscribirDash("CalidadCalc", Kg(a.Conf) + " ÷ " + Kg(a.Prod) + " = " + Pct(a.Cal));
-        EscribirDash("CumplimientoCalc", Kg(a.Prod) + " ÷ " + Kg(a.Plan) + " = " + Pct(a.Cumpl));
-    }
-
-    // Mismos limites que las zonas dibujadas en ProjectFiles/HMI/oee_arco.svg
-    private static string ZonaOee(double v) =>
-        v < 0.25 ? "Crítico" : v < 0.55 ? "Por mejorar" : v < 0.70 ? "Típico" : v < 0.85 ? "Alto" : "Clase mundial";
-
-    private static string Kg(double t) => (t * 1000).ToString("0.0") + " kg";
-    private static string Min(double m) => m.ToString("0.00") + " min";
-
-    private void Perdida(string nombre, double kg, double mayor)
-    {
-        EscribirDash("Perdida" + nombre + "Pct", (float)(kg / mayor * 100));
-        EscribirDash("Perdida" + nombre + "Txt", kg.ToString("0.0") + " kg");
-    }
-
-    // Completa la lista con las fallas de ejecuciones anteriores (una vez, desde el hilo SQL)
-    private void LeerFallasPrevias()
-    {
-        var previas = new System.Collections.Generic.List<FallaVista>();
-        using (var cmd = conn.CreateCommand())
-        {
-            cmd.CommandText = "SELECT TOP " + NumFallas + " ts_inicio, ts_fin, motivo FROM dbo.Paradas ORDER BY id DESC";
-            using (var r = cmd.ExecuteReader())
-                while (r.Read())
-                {
-                    string motivo = r.IsDBNull(2) ? "" : r.GetString(2);
-                    var def = Array.Find(Fallas, f => f.Motivo == motivo);
-                    previas.Add(new FallaVista
-                    {
-                        Inicio = r.GetDateTime(0),
-                        Fin = r.IsDBNull(1) ? (DateTime?)null : r.GetDateTime(1),
-                        SinCierre = r.IsDBNull(1),
-                        Aviso = def == null ? motivo : def.Aviso
-                    });
-                }
-        }
-        lock (bloqueo)
-        {
-            foreach (var f in previas)
-                if (ultimas.Count < NumFallas)
-                    ultimas.Add(f);
-        }
-        fallasLeidas = true;
-    }
-    #endregion
 
     private void Publicar()
     {
@@ -490,18 +341,26 @@ public class SimuladorMezcladora : BaseNetLogic
 
         // Fuera del rango normal que muestra cada tarjeta. Con la maquina detenida los
         // valores en cero son esperables y no se marcan.
-        Escribir("RpmFuera", !detenida && (rpm < 270 || rpm > 330));
-        Escribir("TempFuera", tempC < 75 || tempC > 95);
-        Escribir("AmpFuera", !detenida && (amp < 100 || amp > 140));
-        Escribir("VibFuera", vib > 4);
-        Escribir("PresFuera", !detenida && (pres < 35 || pres > 45));
-        Escribir("FlujoFuera", !detenida && (flujo < 4.5 || flujo > 5.5));
+        Escribir("RpmFuera", !detenida && rangos["rpm"].Fuera(rpm));
+        Escribir("TempFuera", rangos["temp_c"].Fuera(tempC));
+        Escribir("AmpFuera", !detenida && rangos["amperaje"].Fuera(amp));
+        Escribir("VibFuera", rangos["vibracion"].Fuera(vib));
+        Escribir("PresFuera", !detenida && rangos["presion"].Fuera(pres));
+        Escribir("FlujoFuera", !detenida && rangos["flujo_tnh"].Fuera(flujo));
 
         var avisos = new System.Collections.Generic.List<string>();
         foreach (var f in Fallas)
             if (Bool(f.Var))
                 avisos.Add(f.Aviso);
         Escribir("MensajeFalla", avisos.Count == 0 ? "Sin fallas activas" : string.Join("   |   ", avisos));
+
+        Escribir("Titulo", titulo);
+        Escribir("RpmRango", rangos["rpm"].Texto);
+        Escribir("TempRango", rangos["temp_c"].Texto);
+        Escribir("AmperajeRango", rangos["amperaje"].Texto);
+        Escribir("VibracionRango", rangos["vibracion"].Texto);
+        Escribir("PresionRango", rangos["presion"].Texto);
+        Escribir("FlujoRango", rangos["flujo_tnh"].Texto);
 
         Escribir("HoraTxt", DateTime.Now.ToString("HH:mm:ss"));
 
@@ -525,7 +384,7 @@ public class SimuladorMezcladora : BaseNetLogic
         Escribir("Estado", estado);
         Escribir("EstadoTxt", estadoTxt);
         EscribirColor("ColorEstado", color);
-        EscribirColor("ColorEstadoTexto", detenida ? "#ffffff" : "#2e3440");
+        EscribirColor("ColorEstadoTexto", detenida ? "#ffffff" : "#0f2f3e");
 
         // Resaltado de componentes
         EscribirColor("ColorBarril", fSobretemp ? Rojo : ColBarril);
@@ -560,9 +419,12 @@ public class SimuladorMezcladora : BaseNetLogic
                     return;
             }
 
-            // Antes de DrenarParadas: asi no se repiten las fallas de esta ejecucion
-            if (!fallasLeidas)
-                LeerFallasPrevias();
+            // Cada 10 s: un cambio en las tablas se ve sin reiniciar
+            if (DateTime.Now >= proximaConfig)
+            {
+                proximaConfig = DateTime.Now.AddSeconds(10);
+                LeerConfig();
+            }
 
             DateTime ahora = DateTime.Now;
 
@@ -671,6 +533,66 @@ public class SimuladorMezcladora : BaseNetLogic
         sqlListo = true;
     }
 
+    private DateTime proximaConfig = DateTime.MinValue;
+
+    // Lineas, Sensores y Fallas las crea "npm run tablas" (carpeta dashboard)
+    private void LeerConfig()
+    {
+        var filas = Consultar(
+            "SELECT CASE WHEN COL_LENGTH('dbo.Lineas','factor_plan') IS NULL " +
+            "OR OBJECT_ID('dbo.Sensores','U') IS NULL OR OBJECT_ID('dbo.Fallas','U') IS NULL THEN 0 ELSE 1 END");
+        if (Convert.ToInt32(filas[0][0]) == 0)
+            return;
+
+        var ficha = Consultar("SELECT nombre, equipo, capacidad_tnh, ritmo_tnh, factor_plan FROM dbo.Lineas WHERE linea = '" + Linea + "'");
+        var sensores = Consultar("SELECT sensor, minimo, maximo, unidad FROM dbo.Sensores WHERE linea = '" + Linea + "'");
+        var avisos = Consultar("SELECT motivo, aviso FROM dbo.Fallas");
+
+        lock (bloqueo)
+        {
+            foreach (var f in ficha)
+            {
+                string equipo = f[1] as string ?? "";
+                if (equipo.Length > 0)
+                    titulo = f[0] + ": " + char.ToLower(equipo[0]) + equipo.Substring(1);
+                CapacidadTnh = Numero(f[2], CapacidadTnh);
+                NomFlujo = Numero(f[3], NomFlujo);
+                FactorPlan = Numero(f[4], FactorPlan);
+            }
+            foreach (var s in sensores)
+                if (rangos.TryGetValue((string)s[0], out var r))
+                {
+                    r.Min = Numero(s[1], r.Min);
+                    r.Max = Numero(s[2], r.Max);
+                    r.Unidad = (string)s[3];
+                }
+            foreach (var a in avisos)
+            {
+                var def = Array.Find(Fallas, f => f.Motivo == (string)a[0]);
+                if (def != null) def.Aviso = (string)a[1];
+            }
+        }
+    }
+
+    private static double Numero(object v, double respaldo) => v == null || v is DBNull ? respaldo : Convert.ToDouble(v);
+
+    private System.Collections.Generic.List<object[]> Consultar(string sql)
+    {
+        var filas = new System.Collections.Generic.List<object[]>();
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = sql;
+            using (var r = cmd.ExecuteReader())
+                while (r.Read())
+                {
+                    var fila = new object[r.FieldCount];
+                    r.GetValues(fila);
+                    filas.Add(fila);
+                }
+        }
+        return filas;
+    }
+
     private void DrenarParadas()
     {
         while (colaParadas.TryDequeue(out var evt))
@@ -767,12 +689,9 @@ public class SimuladorMezcladora : BaseNetLogic
     private void EscribirColor(string nombre, string hex) =>
         Escribir(nombre, Convert.ToUInt32("FF" + hex.TrimStart('#'), 16));
 
-    private void Escribir(string nombre, object valor) => EscribirEn(maquina, nombre, valor);
-    private void EscribirDash(string nombre, object valor) => EscribirEn(dash, nombre, valor);
-
-    private static void EscribirEn(IUANode carpeta, string nombre, object valor)
+    private void Escribir(string nombre, object valor)
     {
-        var v = carpeta.GetVariable(nombre);
+        var v = maquina.GetVariable(nombre);
         if (v == null)
             return;
         if (!Equals(v.Value.Value, valor))

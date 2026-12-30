@@ -2,4 +2,3 @@ Name: Model
 Type: ModelCategoryFolder
 Children:
 - File: Maquina/Maquina.yaml
-- File: Dashboard/Dashboard.yaml

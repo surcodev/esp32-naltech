@@ -1,4 +1,4 @@
-// Tipos, metas y fórmulas de los indicadores semanales, compartidos entre servidor y navegador.
+// Tipos y fórmulas de los indicadores semanales, compartidos entre servidor y navegador.
 
 export const LINEAS = ["L1", "L2", "L3"] as const;
 export type Linea = (typeof LINEAS)[number];
@@ -10,13 +10,17 @@ export type FichaLinea = { linea: Linea; nombre: string; proceso: string; capaci
 export type Paro = { linea: Linea; categoria: Categoria; motivo: string; minutos: number };
 export type Prod = { linea: Linea; producto: Producto; terminado: number; reproceso: number; merma: number; minPlan: number };
 export type Semana = { lunes: string; numero: number; anio: number; produccion: Prod[]; paros: Paro[] };
-export type Historial = { ok: false; error: string } | { ok: true; lineas: FichaLinea[]; semanas: Semana[] };
+export type MetasSem = Record<"terminado" | "reproceso" | "merma" | "uso" | "muerto", number>;
+export type FichaProducto = { producto: Producto; nombre: string };
+export type FichaCategoria = { categoria: Categoria; descripcion: string };
+/** Lo que Optix registró hoy, con los mismos indicadores del historial. */
+export type Hoy = { linea: Linea; hasta: string; producido: number; pctBueno: number; ritmo: number; muerto: number; horas: number; fallas: number };
+export type DatosSemana = { lineas: FichaLinea[]; semanas: Semana[]; metas: MetasSem; productos: FichaProducto[]; categorias: FichaCategoria[]; hoy: Hoy | null };
+export type Historial = { ok: false; error: string } | ({ ok: true } & DatosSemana);
 
-// Metas de la demo: provisionales, cámbialas aquí
-export const METAS_SEM = { terminado: 0.96, reproceso: 0.025, merma: 0.015, uso: 0.65, muerto: 0.2 };
-
-export const COLOR_PRODUCTO: Record<Producto, string> = { Soya: "#5b9440", Camarón: "#4f7cb8", Trucha: "#cf7350" };
-export const COLOR_CATEGORIA: Record<Categoria, string> = { Mantenimiento: "#8a5aa8", Proceso: "#d0851a", Externa: "#0f9d8c" };
+// Colores de los gráficos; todo lo demás viene de SQL Server
+export const COLOR_PRODUCTO: Record<Producto, string> = { Soya: "#5b9440", Camarón: "#00809a", Trucha: "#cf7350" };
+export const COLOR_CATEGORIA: Record<Categoria, string> = { Mantenimiento: "#8a5aa8", Proceso: "#d0851a", Externa: "#2f8fc4" };
 
 const suma = <T,>(filas: T[], f: (x: T) => number) => filas.reduce((s, x) => s + f(x), 0);
 const div = (a: number, b: number) => (b ? a / b : 0);

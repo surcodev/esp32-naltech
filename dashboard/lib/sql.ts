@@ -31,3 +31,9 @@ export async function consultar<T>(sql: string): Promise<T[]> {
     throw e;
   }
 }
+
+/** Mensaje para la pantalla: distingue una tabla que falta de una conexión caída. */
+export const errorSql = (e: unknown) =>
+  /Invalid (object|column) name|El nombre de (objeto|columna)/i.test(String((e as Error)?.message ?? e))
+    ? "Faltan tablas en SQL Server. Ejecuta «npm run tablas» en la carpeta dashboard."
+    : "Sin conexión a SQL Server";

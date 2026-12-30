@@ -1,6 +1,6 @@
 "use client";
 import { Area, Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { METAS, NOMBRES, pct, type Minuto } from "@/lib/kpi";
+import { NOMBRES, pct, type Minuto } from "@/lib/kpi";
 
 export const EJE = { stroke: "var(--borde)", tick: { fill: "var(--tinta2)", fontSize: 12 }, tickLine: false } as const;
 const MARGEN = { top: 8, right: 8, bottom: 0, left: 0 };
@@ -34,20 +34,20 @@ export function Ritmo({ datos }: { datos: Minuto[] }) {
   );
 }
 
-export function OeeMinuto({ datos }: { datos: Minuto[] }) {
+export function OeeMinuto({ datos, meta }: { datos: Minuto[]; meta: number }) {
   return (
     <ResponsiveContainer width="100%" height={220}>
       <ComposedChart data={datos} margin={MARGEN}>
         <defs>
           <linearGradient id="relleno" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#5e81ac" stopOpacity={0.4} />
-            <stop offset="1" stopColor="#5e81ac" stopOpacity={0.05} />
+            <stop offset="0" stopColor="#00809a" stopOpacity={0.4} />
+            <stop offset="1" stopColor="#00809a" stopOpacity={0.05} />
           </linearGradient>
         </defs>
         <CartesianGrid vertical={false} stroke="var(--linea)" />
         <XAxis dataKey="hora" {...EJE} minTickGap={28} />
         <YAxis {...EJE} axisLine={false} width={48} domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]} tickFormatter={v => pct(v, 0)} />
-        <ReferenceLine y={METAS.oee} stroke="var(--tinta2)" strokeWidth={2} strokeDasharray="6 4" />
+        <ReferenceLine y={meta} stroke="var(--tinta2)" strokeWidth={2} strokeDasharray="6 4" />
         <Tooltip cursor={{ stroke: "var(--tinta2)" }} content={({ active, payload }) => {
           const m = fila(payload);
           return m ? <Ayuda activo={active} titulo={m.hora} filas={(["oee", "disponibilidad", "rendimiento", "calidad"] as const).map(k => [NOMBRES[k], pct(m[k])])} /> : null;

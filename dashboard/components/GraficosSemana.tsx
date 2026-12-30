@@ -2,7 +2,7 @@
 import { Bar, CartesianGrid, ComposedChart, LabelList, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Ayuda, EJE } from "@/components/Graficos";
 import { pct } from "@/lib/kpi";
-import { CATEGORIAS, COLOR_CATEGORIA, COLOR_PRODUCTO, METAS_SEM, num, type Categoria, type Producto } from "@/lib/semanal";
+import { CATEGORIAS, COLOR_CATEGORIA, COLOR_PRODUCTO, num, type Categoria, type Producto } from "@/lib/semanal";
 
 export type Punto = {
   semana: string;
@@ -63,7 +63,7 @@ export function Produccion({ datos, productos, maximo }: { datos: Punto[]; produ
   );
 }
 
-export function Uso({ datos }: { datos: Punto[] }) {
+export function Uso({ datos, meta }: { datos: Punto[]; meta: number }) {
   return (
     <ResponsiveContainer width="100%" height={190}>
       <ComposedChart data={datos} margin={MARGEN}>
@@ -72,9 +72,9 @@ export function Uso({ datos }: { datos: Punto[] }) {
         <YAxis hide domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]} />
         <Tooltip cursor={{ fill: "#0000000f" }} content={({ active, payload }) => {
           const p = punto(payload);
-          return p ? <Ayuda activo={active} titulo={p.titulo} filas={[["Uso de capacidad", pct(p.uso)], ["Meta mínima", pct(METAS_SEM.uso, 0)]]} /> : null;
+          return p ? <Ayuda activo={active} titulo={p.titulo} filas={[["Uso de capacidad", pct(p.uso)], ["Meta mínima", pct(meta, 0)]]} /> : null;
         }} />
-        <ReferenceLine y={METAS_SEM.uso} stroke="var(--tinta2)" strokeDasharray="6 4" />
+        <ReferenceLine y={meta} stroke="var(--tinta2)" strokeDasharray="6 4" />
         <Line dataKey="uso" stroke="var(--serie)" strokeWidth={2} dot={{ ...PUNTEADO, fill: "var(--serie)" }} isAnimationActive={false}>
           <LabelList dataKey="uso" content={({ x, y, width, value, index }) => {
             // En una caída el número va debajo, para que la línea no lo tache

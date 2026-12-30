@@ -8,5 +8,5 @@ export const metadata: Metadata = { title: "Naltech | Indicadores semanales" };
 export default async function Pagina() {
   await connection(); // se consulta SQL en cada visita, no al compilar
   const h = await leerHistorial();
-  return h.ok ? <Semanal lineas={h.lineas} semanas={h.semanas} /> : <p className="vacio">{h.error}</p>;
+  return h.ok ? <Semanal {...h} /> : <p className="vacio">{h.error}</p>;
 }
